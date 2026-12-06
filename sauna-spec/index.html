@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infrared Mirror Sauna: spec product ad (Halfwatt Studios)</title>
+<meta name="description" content="An 18 second vertical CGI product ad for a mirror-front infrared sauna, built and rendered in Blender Cycles. Spec concept by Halfwatt Studios.">
+<meta property="og:title" content="Infrared Mirror Sauna: spec product ad">
+<meta property="og:description" content="18 s vertical CGI product ad, Blender Cycles. Spec concept by Halfwatt Studios.">
+<meta property="og:image" content="stills/02_interior_open.jpg">
+<style>
+  :root { --bg: #f4f1ec; --ink: #221e1a; --muted: #6d655c; --line: #ddd6cc; --accent: #a8743f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 28px 0 8px; }
+  .brand { font-weight: 600; letter-spacing: .02em; color: var(--ink); text-decoration: none; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 18px 0 8px; font-weight: 600; }
+  .lede { color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 36px; align-items: start; }
+  video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 14px; display: block; }
+  .tag { display: inline-block; font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 2px 10px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; }
+  ol { padding-left: 20px; margin: 0; } li { margin: 3px 0; }
+  .stills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 40px 0 10px; }
+  .stills img { width: 100%; border-radius: 10px; display: block; }
+  .stills figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .more a { color: var(--ink); }
+  footer { color: var(--muted); font-size: 13px; padding: 30px 0 40px; border-top: 1px solid var(--line); margin-top: 40px; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .stills { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="wrap"><a class="brand" href="../">Halfwatt Studios</a></header>
+<main class="wrap">
+  <div class="hero">
+    <video src="Infrared_Mirror_Sauna_Spec_Ad_9x16.mp4" poster="stills/01_mirror_closed.jpg" controls muted loop playsinline autoplay preload="metadata"></video>
+    <div>
+      <span class="tag">Spec concept, not a real product</span>
+      <h1>Infrared Mirror Sauna: vertical product ad</h1>
+      <p class="lede">An 18 second, 9:16 CGI ad for Reels, TikTok and Meta, for a mirror-front infrared sauna I designed for this piece. Photo-real glass, mirror, wood and warm light, built and rendered in Blender.</p>
+      <h2>Shots</h2>
+      <ol>
+        <li>Hook: slow push-in on the closed mirror</li>
+        <li>Reveal: pivot door opens, amber interior light comes up</li>
+        <li>Detail: hemlock bench and slats, shallow focus</li>
+        <li>Detail: control panel and LED</li>
+        <li>Exploded view: shell, insulation, carbon heaters, lining, frame, door</li>
+        <li>End card</li>
+      </ol>
+      <h2>How it was made</h2>
+      <dl>
+        <dt>Software</dt><dd>Blender 5.2, Cycles; text and finish in ffmpeg</dd>
+        <dt>Workflow</dt><dd>Scene, materials and animation built with Blender Python scripts (AI-assisted), every shot reviewed and adjusted by me</dd>
+        <dt>Materials</dt><dd>Procedural: bronze-tinted mirror with smudged roughness, brushed bronze, hemlock and oak grain, wool, plaster</dd>
+        <dt>Render</dt><dd>1080 × 1920, 30 fps, GTX 1080 (CUDA), 24 samples + denoising, about 30 s a frame</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="stills">
+    <figure><img src="stills/01_mirror_closed.jpg" alt="Full-length bronze-framed mirror cabinet in a bedroom with late sun on the wall" loading="lazy"><figcaption>Closed: a full-length mirror</figcaption></figure>
+    <figure><img src="stills/02_interior_open.jpg" alt="Cabinet open, showing a hemlock-lined interior with a bench and amber LED light" loading="lazy"><figcaption>Open: hemlock interior, amber light</figcaption></figure>
+    <figure><img src="stills/03_exploded_view.jpg" alt="Exploded view of the cabinet layers" loading="lazy"><figcaption>Exploded view</figcaption></figure>
+  </div>
+
+  <p class="more">More work: <a href="https://assetstore.unity.com/publishers/162706">3D kits on the Unity Asset Store</a> · <a href="https://halfwattgames.github.io/shop-demo/">interactive 3D shop in the browser</a></p>
+</main>
+<footer class="wrap">Spec piece by Joao Mansur, Halfwatt Studios. The product, name and design are made up for this sample; not affiliated with any brand. Contact: halfwattgames@gmail.com</footer>
+</body>
+</html>
