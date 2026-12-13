@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign Resizer: one brief, every ad size</title>
+<style>
+  :root { --ink:#16161a; --muted:#6b6b76; --line:#e4e2da; --paper:#faf9f5; --accent:#3b3fd8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Segoe UI', system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  header { padding:22px 28px 14px; border-bottom:1px solid var(--line); background:#fff; }
+  h1 { margin:0; font-size:22px; letter-spacing:-0.01em; }
+  header p { margin:6px 0 0; color:var(--muted); font-size:14px; max-width:820px; }
+  .wrap { display:grid; grid-template-columns:340px 1fr; gap:0; min-height:calc(100vh - 80px); }
+  aside { padding:20px 22px; border-right:1px solid var(--line); background:#fff; }
+  label { display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 5px; }
+  textarea, input[type=text] { width:100%; font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  textarea { height:150px; resize:vertical; line-height:1.4; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  input[type=color] { width:100%; height:36px; border:1px solid var(--line); border-radius:8px; padding:2px; background:#fff; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  button { font:inherit; font-size:14px; font-weight:600; border:0; border-radius:999px; padding:9px 16px; cursor:pointer; }
+  .primary { background:var(--ink); color:#fff; width:100%; margin-top:18px; }
+  .ghost { background:#efeee8; color:var(--ink); }
+  main { padding:20px 26px 40px; }
+  .variant { margin-bottom:34px; }
+  .variant h2 { font-size:15px; margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  .variant h2 span { font-weight:400; color:var(--muted); font-size:13px; }
+  .grid { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .card canvas { display:block; max-width:300px; max-height:300px; width:auto; height:auto; border-radius:4px; }
+  .card .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--muted); }
+  .card button { padding:5px 10px; font-size:12px; }
+  .note { font-size:13px; color:var(--muted); border-left:3px solid var(--accent); padding:6px 12px; background:#fff; margin-bottom:22px; max-width:820px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Campaign Resizer</h1>
+  <p>Write a campaign once and get every ad size laid out automatically, in every language variant. In a real workflow, AI drafts the headline variants and translations, this lays them out, and a designer picks and polishes. A demo by Joao Mansur (Halfwatt Studios), built with Claude.</p>
+</header>
+<div class="wrap">
+<aside>
+  <label for="brand">Brand name</label>
+  <input type="text" id="brand" value="SOL TAQUERÍA">
+  <label for="copy">Variants: headline | subline | button</label>
+  <textarea id="copy">Tacos al pastor, every night until 10 | Order online, ready for pickup in 15 minutes | Order now
+Tacos al pastor, todas las noches hasta las 10 | Pide en línea, listo para recoger en 15 minutos | Pide ya
+Family pack: 12 tacos for $24 | Every weekend at both Denver locations | See the menu</textarea>
+  <div class="hint">One variant per line. Paste in the AI-drafted options and translations, and each line becomes a full set of sizes.</div>
+  <div class="row">
+    <div><label for="c1">Brand color</label><input type="color" id="c1" value="#7a1f2b"></div>
+    <div><label for="c2">Accent</label><input type="color" id="c2" value="#f4b63c"></div>
+    <div><label for="c3">Text</label><input type="color" id="c3" value="#fff8ec"></div>
+  </div>
+  <label for="img">Photo (optional)</label>
+  <input type="file" id="img" accept="image/*">
+  <div class="hint">Placed with cover-fit and a gradient so text stays readable.</div>
+  <button class="primary" id="go">Lay out all sizes</button>
+  <button class="ghost" id="all" style="width:100%;margin-top:8px">Download every PNG</button>
+</aside>
+<main>
+  <div class="note">Six standard sizes per variant: Instagram post, Story or Reel, Facebook link ad, medium rectangle, leaderboard and wide skyscraper. The layout changes with the shape: stacked for tall, split for wide, one line for banners. Text shrinks to fit, so nothing gets cut off.</div>
+  <div id="out"></div>
+</main>
+</div>
+<script>
+const SIZES = [
+  { name:'Instagram post', w:1080, h:1080 },
+  { name:'Story / Reel', w:1080, h:1920 },
+  { name:'Facebook link ad', w:1200, h:628 },
+  { name:'Medium rectangle', w:300, h:250 },
+  { name:'Leaderboard', w:728, h:90 },
+  { name:'Wide skyscraper', w:160, h:600 },
+];
+const FONT = "'Segoe UI', Arial, sans-serif";
+let photo = null;
+
+document.getElementById('img').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) { photo = null; render(); return; }
+  const im = new Image(); im.onload = () => { photo = im; render(); }; im.src = URL.createObjectURL(f);
+});
+document.getElementById('go').addEventListener('click', render);
+document.getElementById('all').addEventListener('click', () => {
+  document.querySelectorAll('canvas').forEach((c, i) => setTimeout(() => download(c), i * 250));
+});
+
+function wrap(ctx, text, maxW) {
+  const words = text.split(/\s+/); const lines = []; let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width <= maxW || !line) line = t; else { lines.push(line); line = w; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+// Largest font size (<= maxSize) at which text fits inside maxW x maxH.
+function fit(ctx, text, maxW, maxH, maxSize, minSize, weight, lh = 1.12) {
+  for (let s = maxSize; s >= minSize; s -= Math.max(1, Math.round(s * 0.04))) {
+    ctx.font = `${weight} ${s}px ${FONT}`;
+    const lines = wrap(ctx, text, maxW);
+    const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+    if (lines.length * s * lh <= maxH && widest <= maxW) return { size:s, lines, lh };
+  }
+  ctx.font = `${weight} ${minSize}px ${FONT}`;
+  return { size:minSize, lines:wrap(ctx, text, maxW), lh };
+}
+function drawText(ctx, f, x, y, weight, color, align = 'left') {
+  ctx.font = `${weight} ${f.size}px ${FONT}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top';
+  f.lines.forEach((l, i) => ctx.fillText(l, x, y + i * f.size * f.lh));
+  return f.lines.length * f.size * f.lh;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function button(ctx, label, x, y, size, accent, brand, align = 'left') {
+  ctx.font = `700 ${size}px ${FONT}`;
+  const padX = size * 0.9, w = ctx.measureText(label).width + padX * 2, h = size * 2.1;
+  const bx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  ctx.fillStyle = accent; roundRect(ctx, bx, y, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = brand; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, bx + w / 2, y + h / 2 + size * 0.04);
+  return { w, h };
+}
+function background(ctx, W, H, rect, brand, accent) {
+  ctx.fillStyle = brand; ctx.fillRect(0, 0, W, H);
+  const [x, y, w, h] = rect;
+  if (photo) {
+    const s = Math.max(w / photo.width, h / photo.height);
+    const pw = photo.width * s, ph = photo.height * s;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.drawImage(photo, x + (w - pw) / 2, y + (h - ph) / 2, pw, ph); ctx.restore();
+  } else {
+    // Placeholder art: sun rings in the accent color.
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    const cx = x + w * 0.72, cy = y + h * 0.38, R = Math.max(w, h) * 0.55;
+    for (let i = 7; i >= 1; i--) {
+      ctx.globalAlpha = 0.07 + (7 - i) * 0.035; ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.arc(cx, cy, R * i / 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function shade(ctx, x, y, w, h, brand, dir) {
+  const g = dir === 'left' ? ctx.createLinearGradient(x, 0, x + w, 0) : ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, brand + 'f2'); g.addColorStop(0.55, brand + 'b0'); g.addColorStop(1, brand + '00');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+}
+function logo(ctx, text, x, y, size, color, align = 'left') {
+  ctx.font = `800 ${size}px ${FONT}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.fillText(text, x, y); return size;
+}
+
+function draw(c, v, s) {
+  const W = s.w, H = s.h, ctx = c.getContext('2d');
+  const brandName = document.getElementById('brand').value.trim();
+  const brand = document.getElementById('c1').value, accent = document.getElementById('c2').value, ink = document.getElementById('c3').value;
+  const r = W / H, m = Math.round(Math.min(W, H) * 0.07);
+  ctx.clearRect(0, 0, W, H);
+
+  if (r > 3) {                       // Leaderboard: one row.
+    background(ctx, W, H, [W * 0.55, 0, W * 0.45, H], brand, accent);
+    shade(ctx, W * 0.45, 0, W * 0.3, H, brand, 'left');
+    const pad = H * 0.16;
+    logo(ctx, brandName, pad, H / 2 - H * 0.11, Math.round(H * 0.22), accent);
+    ctx.font = `800 ${Math.round(H * 0.22)}px ${FONT}`;
+    const lw = ctx.measureText(brandName).width + pad * 1.4;
+    const bsize = Math.round(H * 0.17);
+    ctx.font = `700 ${bsize}px ${FONT}`;
+    const bw = ctx.measureText(v.cta).width + bsize * 1.8;
+    const f = fit(ctx, v.head, W - lw - bw - pad * 3, H - pad * 2, Math.round(H * 0.3), 9, 800);
+    drawText(ctx, f, lw + pad * 0.6, (H - f.lines.length * f.size * f.lh) / 2, 800, ink);
+    button(ctx, v.cta, W - pad, (H - bsize * 2.1) / 2, bsize, accent, brand, 'right');
+  } else if (r < 0.6) {              // Tall: stacked.
+    const imgH = H * 0.42;
+    background(ctx, W, H, [0, 0, W, imgH], brand, accent);
+    shade(ctx, 0, imgH * 0.55, W, imgH * 0.45, brand, 'up');
+    const g = ctx.createLinearGradient(0, imgH * 0.6, 0, imgH);
+    g.addColorStop(0, brand + '00'); g.addColorStop(1, brand); ctx.fillStyle = g; ctx.fillRect(0, imgH * 0.6, W, imgH * 0.4);
+    logo(ctx, brandName, W / 2, m, Math.round(W * 0.075), accent, 'center');
+    const top = imgH + m * 0.2, avail = H - top - m;
+    const hf = fit(ctx, v.head, W - m * 2, avail * 0.5, Math.round(W * (W < 400 ? 0.16 : 0.13)), 12, 800);
+    const sf = fit(ctx, v.sub, W - m * 2, avail * 0.25, Math.round(W * (W < 400 ? 0.085 : 0.055)), 9, 400, 1.3);
+    const showSub = sf.size >= 9 && sf.lines.length * sf.size * sf.lh <= avail * 0.25;
+    const bsize = Math.max(10, Math.round(W * (W < 400 ? 0.075 : 0.06)));
+    const block = hf.lines.length * hf.size * hf.lh + (showSub ? m * 0.5 + sf.lines.length * sf.size * sf.lh : 0) + m * 0.9 + bsize * 2.1;
+    let y = top + Math.max(0, (avail - block) / 2);
+    y += drawText(ctx, hf, W / 2, y, 800, ink, 'center');
+    if (showSub) { y += m * 0.5; y += drawText(ctx, sf, W / 2, y, 400, ink, 'center'); }
+    y += m * 0.9;
+    button(ctx, v.cta, W / 2, y, bsize, accent, brand, 'center');
+  } else {                           // Square and landscape: photo with text panel.
+    const wide = r > 1.3;
+    if (wide) {
+      background(ctx, W, H, [W * 0.4, 0, W * 0.6, H], brand, accent);
+      shade(ctx, W * 0.35, 0, W * 0.35, H, brand, 'left');
+    } else {
+      background(ctx, W, H, [0, 0, W, H], brand, accent);
+      const g = ctx.createLinearGradient(0, H * 0.3, 0, H);
+      g.addColorStop(0, brand + '00'); g.addColorStop(0.55, brand + 'e6'); g.addColorStop(1, brand);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    const tw = wide ? W * 0.55 : W - m * 2;
+    logo(ctx, brandName, m, m, Math.round(Math.min(W, H) * 0.055), accent);
+    const bsize = Math.round(Math.min(W, H) * 0.045);
+    const btnH = bsize * 2.1;
+    const sf = fit(ctx, v.sub, tw, H * 0.14, Math.round(Math.min(W, H) * 0.05), 8, 400, 1.3);
+    const hf = fit(ctx, v.head, tw, H * (wide ? 0.42 : 0.3), Math.round(Math.min(W, H) * 0.11), 10, 800);
+    const block = hf.lines.length * hf.size * hf.lh + m * 0.4 + sf.lines.length * sf.size * sf.lh + m * 0.7 + btnH;
+    let y = wide ? (H - block) / 2 + m * 0.3 : H - m - block;
+    y += drawText(ctx, hf, m, y, 800, ink) + m * 0.4;
+    y += drawText(ctx, sf, m, y, 400, ink) + m * 0.7;
+    button(ctx, v.cta, m, y, bsize, accent, brand);
+  }
+}
+
+function download(c) {
+  const a = document.createElement('a'); a.download = c.dataset.file; a.href = c.toDataURL('image/png'); a.click();
+}
+function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32); }
+
+function render() {
+  const out = document.getElementById('out'); out.innerHTML = '';
+  const variants = document.getElementById('copy').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [head = '', sub = '', cta = 'Learn more'] = l.split('|').map(s => s.trim());
+    return { head, sub, cta: cta || 'Learn more' };
+  });
+  variants.forEach((v, vi) => {
+    const sec = document.createElement('section'); sec.className = 'variant';
+    sec.innerHTML = `<h2>Variant ${vi + 1} <span>${v.head.replace(/</g, '&lt;')}</span></h2><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    SIZES.forEach(s => {
+      const card = document.createElement('div'); card.className = 'card';
+      const c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+      c.dataset.file = `${slug(v.head)}_${s.w}x${s.h}.png`;
+      draw(c, v, s);
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.innerHTML = `<span>${s.name} · ${s.w}×${s.h}</span>`;
+      const b = document.createElement('button'); b.className = 'ghost'; b.textContent = 'PNG'; b.onclick = () => download(c);
+      meta.appendChild(b); card.append(c, meta); grid.appendChild(card);
+    });
+    out.appendChild(sec);
+  });
+}
+render();
+</script>
+</body>
+</html>
