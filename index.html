@@ -3,81 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pawn Shop Kit</title>
-<meta name="description" content="65 interaction-ready pawn shop props, fixtures and room pieces for Unity and Godot. Every door, drawer and lid is a separate, pivoted part with colliders and scripts.">
-<meta property="og:title" content="Pawn Shop Kit: Interactive Props & Modular Room">
-<meta property="og:description" content="65 interaction-ready props, fixtures and room pieces for shop and job simulator games.">
-<meta property="og:image" content="images/social.jpg">
-<link rel="stylesheet" href="style.css">
+<title>Halfwatt Studios: 3D product ads, animation and interactive 3D by Joao Mansur</title>
+<meta name="description" content="Joao Mansur makes 3D product ads, animated shorts, game-ready 3D and interactive web worlds. Littleton, Colorado, working remotely.">
+<meta property="og:title" content="Halfwatt Studios: 3D, animation and interactive work by Joao Mansur">
+<meta property="og:description" content="3D product ads, animated shorts, game-ready 3D and interactive web worlds.">
+<meta property="og:image" content="https://halfwattgames.github.io/media/leftover.jpg">
+<meta property="og:url" content="https://halfwattgames.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FDD13A">
+<link rel="icon" href="media/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <a class="brand" href="./">Halfwatt Games</a>
-    <nav><a href="#features">Features</a><a href="#gallery">Gallery</a><a href="#specs">Specs</a><a href="docs.html">Docs</a><a href="#support">Support</a></nav>
+<a class="skip" href="#work">Skip to the work</a>
+
+<header class="hero">
+  <div class="pitch">
+    <div class="top">
+      <a class="logo" href="./" aria-label="Halfwatt Studios home"><img src="media/mark.svg" alt="" width="30" height="42">halfwatt</a>
+      <nav><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+    </div>
+    <div>
+      <h1>Product ads, animation and playable 3D.</h1>
+      <p>I'm Joao Mansur, a one-person studio in Littleton, Colorado. Send me a product, a script or a rough idea and I'll make the finished thing.</p>
+      <a class="btn" href="mailto:halfwattgames@gmail.com">Email me</a>
+    </div>
+  </div>
+  <div class="reel">
+    <video data-loop muted loop playsinline preload="none" poster="media/hero.jpg" src="media/hero.mp4" aria-label="Clips from the projects below: claymation, a steak on a grill, a game creature, a titanium pen, a miniature city and a coffee maker"></video>
+    <button class="motion" type="button" aria-pressed="false">Pause motion</button>
   </div>
 </header>
 
-<main>
-  <section class="hero">
-    <div class="wrap">
-      <p class="eyebrow">Unity · Godot · FBX · GLB</p>
-      <h1>Pawn Shop Kit</h1>
-      <p class="lede">65 interaction-ready props, fixtures and room pieces. Every door, drawer, lid and dial is its own part, pivoted where it really moves, with colliders and ready-to-use scripts.</p>
-      <div class="cta">
-        <span class="btn primary soon">Coming soon to the Unity Asset Store</span>
-        <a class="btn" href="docs.html">Read the documentation</a>
-      </div>
-      <img class="hero-img" src="images/hero.jpg" alt="Isometric view of a furnished pawn shop built from the kit: counter, safe, cash register, display cabinet, shelving, pegboard with guitars">
+<main id="work">
+
+  <section class="film">
+    <video controls playsinline preload="none" poster="media/leftover.jpg" src="media/leftover.mp4" aria-label="Leftover, a 53 second claymation-style short film"></video>
+    <div class="cap">
+      <h2>Leftover</h2>
+      <p>The last lump of clay in the studio tries to become a masterpiece. A 53-second short I wrote, directed and edited for the Figma Weave challenge. The picture and sound are AI-generated, built from one master image so the set and light never drift.</p>
+      <p><a href="flf-chain/">See how the shots were joined</a></p>
     </div>
   </section>
 
-  <section id="features" class="wrap">
-    <h2>Built for games where players touch things</h2>
-    <div class="grid">
-      <article><h3>Moving parts, ready to use</h3><p>25 hinges, slides and spins across 16 models. Call <code>Toggle()</code> from your raycast, or <code>SetOpenAmount(0..1)</code> for drag-to-open.</p></article>
-      <article><h3>Holders that hold</h3><p>Pick up the ring tray and the rings come with it. Guitars go back on the pegboard or into their case, and a necklace drapes on its display bust.</p></article>
-      <article><h3>Physics-ready props</h3><p>Real-world mass on every pickup and a centre of mass over its base, so dropped items land the right way up.</p></article>
-      <article><h3>Walk-in demo scene</h3><p>A furnished shop and back office using all 65 prefabs, with a first-person controller: open, pick up, put back, crouch.</p></article>
-      <article><h3>Clean and consistent</h3><p>Real-world scale, wall-snapping origins, seamless PBR textures at 1024 px/m, lightmap UVs and 3-level LODs on heavy models.</p></article>
-      <article><h3>Built-in, URP and Godot</h3><p>Built-in materials out of the box, one-click conversion to URP, and Godot 4 GLBs with an import script.</p></article>
+  <section class="products" aria-labelledby="products">
+    <div class="cap">
+      <h2 id="products">Product ads</h2>
+      <p>Modeled, lit and rendered in Blender for vertical video. These are concept pieces I made to show the style, not paid work for the brands.</p>
+    </div>
+    <ul class="strip" tabindex="0" aria-label="Product clips">
+      <li><video data-loop muted loop playsinline preload="none" poster="media/pen.jpg" src="media/pen.mp4" aria-label="Close-ups of a knurled titanium pen and its bolt action"></video><span>Bolt-action pen</span></li>
+      <li><video data-loop muted loop playsinline preload="none" poster="media/coffee.jpg" src="media/coffee.mp4" aria-label="A glass carafe filling with coffee"></video><span>Coffee maker</span></li>
+      <li><video data-loop muted loop playsinline preload="none" poster="media/grill.jpg" src="media/grill.mp4" aria-label="A steak smoking on an open-fire grill"></video><span>Open-fire grill</span></li>
+      <li><video data-loop muted loop playsinline preload="none" poster="media/sauna.jpg" src="media/sauna.mp4" aria-label="A mirror-front sauna opening, then an exploded view"></video><span>Mirror sauna</span></li>
+      <li><video data-loop muted loop playsinline preload="none" poster="media/skillet.jpg" src="media/skillet.mp4" aria-label="Butter melting in a cast iron skillet"></video><span>Cast iron skillet</span></li>
+      <li><video data-loop muted loop playsinline preload="none" poster="media/flashlight.jpg" src="media/flashlight.mp4" aria-label="An aluminum flashlight switching on"></video><span>Flashlight</span></li>
+    </ul>
+  </section>
+
+  <section class="live dark">
+    <div class="stage" id="city">
+      <video data-loop muted loop playsinline preload="none" poster="media/city.jpg" src="media/city.mp4" aria-label="A miniature city at night with traffic, payments popping up over buildings and a lit headquarters tower"></video>
+      <a class="btn" id="cityBtn" href="city/">Try the live city</a>
+    </div>
+    <div class="cap">
+      <h2>A business you can walk around</h2>
+      <p>A dashboard built as a 3D city that runs in the browser. Payments land on each building, staff carry the cash to headquarters, and clicking a building opens its numbers. The companies and figures are made up.</p>
+      <p>There's also a <a href="https://halfwattgames.github.io/shop-demo/">card shop with working doors and drawers</a>. It's 2.3 MB, so it opens quickly on a phone.</p>
     </div>
   </section>
 
-  <section id="gallery" class="wrap">
-    <h2>Gallery</h2>
-    <div class="gallery">
-      <figure><img src="images/room.jpg" alt="The pawn shop room" loading="lazy"><figcaption>The shop, built only from kit pieces</figcaption></figure>
-      <figure><img src="images/open.jpg" alt="Fixtures closed and open" loading="lazy"><figcaption>Every door, drawer and lid opens</figcaption></figure>
-      <figure><img src="images/colliders.jpg" alt="Collider wireframes and pivot points" loading="lazy"><figcaption>Colliders and pivots on every moving part</figcaption></figure>
-      <figure><img src="images/contents.jpg" alt="Fixtures with items inside" loading="lazy"><figcaption>Hollow fixtures that hold items</figcaption></figure>
-      <figure><img src="images/counter.jpg" alt="The counter and cash register" loading="lazy"><figcaption>Counter, register and jewellery</figcaption></figure>
-      <figure><img src="images/office.jpg" alt="The back office" loading="lazy"><figcaption>The back office</figcaption></figure>
-      <figure><img src="images/variants.jpg" alt="Colour variants" loading="lazy"><figcaption>18 colour variants</figcaption></figure>
-      <figure><img src="images/unity.jpg" alt="The demo scene in Unity" loading="lazy"><figcaption>The walk-in demo in Unity</figcaption></figure>
+  <section class="film flip dark">
+    <video controls playsinline preload="none" poster="media/collectors.jpg" src="media/collectors.mp4" aria-label="Trailer for The Collectors, eight rigged boss creatures"></video>
+    <div class="cap">
+      <h2>The Collectors</h2>
+      <p>Eight boss creatures made out of everyday objects: a tollhouse, a card catalog, a mailbox, an hourglass. Each one is modeled, rigged and animated with a full set of combat moves, ready for Unity.</p>
     </div>
   </section>
 
-  <section id="specs" class="wrap">
-    <h2>Technical details</h2>
-    <table>
-      <tr><th>Models</th><td>47 unique + 18 colour variants (65 prefabs)</td></tr>
-      <tr><th>Triangles</th><td>12 to 12k per model; 3 LOD levels on the 23 models over 3k</td></tr>
-      <tr><th>Moving parts</th><td>25 across 16 models, script-driven (no animation clips)</td></tr>
-      <tr><th>Colliders</th><td>123 boxes (UCX in FBX, BoxColliders in Unity, collision shapes in Godot)</td></tr>
-      <tr><th>Materials</th><td>53 PBR materials; 1024 × 1024 seamless textures</td></tr>
-      <tr><th>UVs</th><td>UV0 tiling box projection; UV1 lightmap UVs</td></tr>
-      <tr><th>Unity</th><td>6000.0 LTS or newer · Built-in and URP</td></tr>
-      <tr><th>Formats</th><td>Unity package, FBX, GLB</td></tr>
-    </table>
+  <section class="kits" aria-labelledby="kits">
+    <div class="cap">
+      <h2 id="kits">Game kits</h2>
+      <p>I've published nine packs on the Unity Asset Store, from cartoon islands to shops where the drawers open and the card packs tear. <a href="https://assetstore.unity.com/publishers/162706">See them on the store</a></p>
+    </div>
+    <figure class="k1"><img src="media/temple.jpg" width="1400" height="788" loading="lazy" alt="Overgrown stone temple with jaguars, totems and vines"><figcaption><a href="toon-tropical/">Toon Tropical: Jungle Temple</a></figcaption></figure>
+    <figure class="k2"><img src="media/cove.jpg" width="1400" height="788" loading="lazy" alt="Round pirate island with a skull cave, palisade and jetty"><figcaption><a href="toon-tropical/">Toon Tropical</a></figcaption></figure>
+    <figure class="k3"><img src="images/hero.jpg" width="1600" height="900" loading="lazy" alt="Cutaway of a furnished pawn shop with a counter, safe and guitars"><figcaption><a href="pawn-shop-kit/">Pawn Shop Kit</a></figcaption></figure>
   </section>
 
-  <section id="support" class="wrap support">
-    <h2>Support</h2>
-    <p>Questions, bugs or requests? Email <a href="mailto:halfwattgames@gmail.com">halfwattgames@gmail.com</a>. The full documentation is on the <a href="docs.html">docs page</a> and ships inside the package.</p>
+  <section class="toons" aria-labelledby="toons">
+    <div class="cap">
+      <h2 id="toons">Characters and explainers</h2>
+      <p>Professor Wobbles is my science channel. I write, draw and animate every episode, and one short is close to 300K views on TikTok. The office doodle shows lip sync: his mouth follows the voice track.</p>
+      <p><a href="https://www.youtube.com/@professor.wobbles">Watch Professor Wobbles on YouTube</a></p>
+    </div>
+    <video class="tall" controls playsinline preload="none" poster="media/moon.jpg" src="media/moon.mp4" aria-label="Professor Wobbles episode on why the moon looks huge"></video>
+    <video class="tall" controls playsinline preload="none" poster="media/voice.jpg" src="media/voice.mp4" aria-label="Professor Wobbles episode on inner voices"></video>
+    <video class="wide" controls playsinline preload="none" poster="media/doodle.jpg" src="media/doodle.mp4" aria-label="A doodle character presenting a quarterly update with lip sync"></video>
   </section>
+
 </main>
 
-<footer class="wrap foot">© 2026 Halfwatt Games</footer>
+<footer id="contact">
+  <span id="support"></span>
+  <div>
+    <h2>Got something that needs making?</h2>
+    <p>Tell me what it is and when you need it. You'll get a plan, a price and a date back.</p>
+    <a class="mail" href="mailto:halfwattgames@gmail.com">halfwattgames@gmail.com</a>
+  </div>
+  <div class="fine">
+    <ul>
+      <li><a href="https://www.linkedin.com/in/joao-mansur-a5a655451/">LinkedIn</a></li>
+      <li><a href="https://www.upwork.com/freelancers/~011e3c5845d18e223d">Upwork</a></li>
+      <li><a href="https://assetstore.unity.com/publishers/162706">Unity Asset Store</a></li>
+      <li><a href="https://halfwattgames.itch.io/">itch.io</a></li>
+    </ul>
+    <p>I use AI tools for parts of the work, and I direct, check and finish all of it myself. You'll always know what was AI-made.</p>
+    <p>© 2026 Halfwatt Studios</p>
+  </div>
+</footer>
+
+<script>
+  const loops = [...document.querySelectorAll('video[data-loop]')], btn = document.querySelector('.motion');
+  let on = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = new Set();
+  const sync = v => { if (on && seen.has(v)) v.play().catch(() => {}); else v.pause(); };
+  const io = new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); sync(e.target); }), { threshold: .15 });
+  loops.forEach(v => io.observe(v));
+  const label = () => { btn.textContent = on ? 'Pause motion' : 'Play motion'; btn.setAttribute('aria-pressed', !on); };
+  btn.onclick = () => { on = !on; label(); loops.forEach(sync); }; label();
+
+  // only one film plays at a time
+  const films = [...document.querySelectorAll('video[controls]')];
+  films.forEach(f => f.addEventListener('play', () => films.forEach(o => o !== f && o.pause())));
+
+  // on a computer the live city opens in place; on touch screens the link opens it full screen, so it never traps scrolling
+  document.getElementById('cityBtn').addEventListener('click', ev => {
+    if (!matchMedia('(hover: hover) and (min-width: 900px)').matches || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    const f = document.createElement('iframe'); f.src = 'city/'; f.title = 'Live 3D city';
+    document.getElementById('city').replaceChildren(f); f.focus();
+  });
+</script>
 </body>
 </html>
