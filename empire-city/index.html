@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Revenue Holdings: city prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#eef1f8; --mute:#8f9bb8; --card:linear-gradient(160deg,#252e48 0%,#1a2136 100%); --line:#323c5a; --edge:#3d4870;
+          --green:#2fd6b0; --teal:#19c6b4; --teal2:#2bd9e6; --violet:#8b6cff; --gold:#e8b84a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#070b14; font-family: Inter, system-ui, sans-serif; color:var(--ink); }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  #bar { position:fixed; top:12px; left:12px; right:12px; display:flex; gap:10px; align-items:stretch; pointer-events:none; }
+  .panel { background:var(--card); border:1px solid var(--edge); border-radius:10px; padding:10px 14px; pointer-events:auto;
+           box-shadow:0 10px 28px rgba(3,6,16,.45), inset 0 1px 0 rgba(255,255,255,.05); }
+  /* outlined teal button, like the secondary buttons in the UI reference */
+  #dn, #card .close { font:inherit; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; background:linear-gradient(160deg,#1f3a4a,#1a2638);
+         border:1px solid var(--teal); transition:box-shadow .2s, border-color .2s; }
+  #dn:hover, #card .close:hover { border-color:var(--teal2); box-shadow:0 0 0 3px rgba(25,198,180,.15); }
+  #brand { display:flex; align-items:center; gap:10px; }
+  #brand > div:last-child { display:flex; flex-direction:column; }
+  .mark { width:34px; height:34px; border-radius:7px; background:linear-gradient(135deg,#e8b84a,#b8862a); color:#1a1405; font-weight:700; font-size:13px; display:grid; place-items:center; letter-spacing:.02em; }
+  #brand b { font-size:15px; } #brand span { font-size:11px; color:var(--mute); }
+  #totals { display:flex; gap:18px; align-items:center; }
+  .stat small, .seg small { display:block; font-size:12px; color:var(--mute); }
+  .stat b { font-size:18px; font-variant-numeric: tabular-nums; }
+  #tToday { color:var(--green); }
+  #split { display:flex; gap:14px; align-items:center; margin-left:auto; }
+  .seg { min-width:96px; }
+  .seg b { font-size:13px; font-variant-numeric: tabular-nums; }
+  .seg .track { height:5px; border-radius:3px; background:#0e1424; margin-top:6px; overflow:hidden; box-shadow:inset 0 0 0 1px #2a3352; }
+  .seg .fill { height:100%; width:0; border-radius:3px; transition:width .6s; }
+  #fOps { background:linear-gradient(90deg,#19c6b4,#2bd9e6); box-shadow:0 0 8px #2bd9e680; }
+  #fSav { background:linear-gradient(90deg,#7c5cff,#a98bff); box-shadow:0 0 8px #8b6cff80; }
+  #fRem { background:linear-gradient(90deg,#d9a521,#f2c14e); box-shadow:0 0 8px #f2c14e60; }
+
+  #side { position:fixed; left:12px; top:84px; width:270px; padding:12px 0; }
+  #side h3 { margin:0 14px 6px; font-size:12px; font-weight:600; color:var(--mute); }
+  #side h3.mt { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .co { display:flex; align-items:center; gap:9px; width:100%; padding:6px 14px; border:0; background:none; color:var(--ink); font:inherit; font-size:13px; text-align:left; cursor:pointer; }
+  .co:hover { background:#ffffff08; }
+  .co.on { background:linear-gradient(90deg, rgba(25,198,180,.16), rgba(25,198,180,0)); box-shadow:inset 3px 0 0 var(--teal); }
+  .co i { width:8px; height:8px; border-radius:2px; flex:none; }
+  .co span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .co b { font-weight:600; font-variant-numeric: tabular-nums; color:#cfd5de; }
+  .co.flash b { color:var(--green); }
+  #rows { padding:0 14px; }
+  #rows .row { display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:5px 0; border-bottom:1px solid var(--line); animation:in .4s ease; }
+  #rows .row:last-child { border:0; }
+  #rows .row span { color:#cfd6e2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #rows .row b { color:var(--green); font-variant-numeric: tabular-nums; white-space:nowrap; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+
+  #labels { position:fixed; inset:0; pointer-events:none; }
+  .amt { position:absolute; transform:translate(-50%,-100%); font-weight:700; font-size:14px; color:#04201c; background:linear-gradient(90deg,var(--teal),var(--teal2));
+         padding:2px 8px; border-radius:6px; white-space:nowrap; box-shadow:0 0 12px rgba(43,217,230,.35); }
+  .amt.bank { background:var(--gold); color:#1d1505; }
+  .tag { position:absolute; transform:translate(-50%,-100%); font-size:12px; font-weight:600; background:#000c; color:#fff;
+         padding:4px 9px; border-radius:7px; white-space:nowrap; opacity:0; transition:opacity .15s; }
+  .tag.on { opacity:1; }
+
+  #card { position:fixed; top:84px; right:12px; width:340px; max-height:calc(100% - 100px); overflow:auto;
+          transform:translateX(115%); transition:transform .35s ease; }
+  #card.open { transform:none; }
+  #card h2 { margin:2px 0; font-size:18px; }
+  #card .sub { font-size:12px; color:var(--mute); margin-bottom:10px; }
+  #card .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+  #card .kpi { border:1px solid var(--line); border-radius:8px; padding:8px; background:rgba(10,15,30,.35); }
+  #card .kpi small { font-size:12px; color:var(--mute); }
+  #card .kpi b { display:block; font-size:15px; font-variant-numeric: tabular-nums; }
+  #card h3 { margin:14px 0 0; font-size:12px; font-weight:600; color:var(--mute); }
+  #card ul { margin:6px 0 0; padding-left:18px; font-size:13px; line-height:1.6; color:#d5dbe6; }
+  #card .close { float:right; border-radius:8px; padding:6px 12px; font-size:12px; }
+  #card .note { font-size:11px; color:var(--mute); margin-top:10px; }
+  #spark { width:100%; height:54px; display:block; margin-top:8px; }
+  #card .stats { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  #card .stats div { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:5px 0; border-bottom:1px solid var(--line); }
+  #card .stats span { color:var(--mute); white-space:nowrap; }
+  #card .stats b { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #card .stats .bad { color:#ff6b6b; }
+  #card .goal { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); margin:10px 0 5px; }
+  #card .goal b { color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+  #card .gtrack { height:6px; border-radius:3px; background:#0e1424; overflow:hidden; box-shadow:inset 0 0 0 1px #2a3352; }
+  #card .gfill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--teal),var(--teal2)); box-shadow:0 0 10px rgba(43,217,230,.5); transition:width .5s; }
+  .amt.late { background:#ff4d4d; color:#fff; transform:translate(-50%, 14px); font-size:12px; padding:2px 6px; }
+  .amt.out { background:#2a1414; color:#ff9a9a; border:1px solid #5a2626; }
+
+  #hint { position:fixed; right:12px; bottom:12px; font-size:12px; color:var(--mute); }
+  @media (max-width: 760px) {
+    #split, #brand > div:last-child { display:none; }
+    #bar { top:10px; left:10px; right:10px; gap:8px; }
+    #totals { flex:1; justify-content:space-between; gap:10px; padding:8px 12px; }
+    .stat small { font-size:11px; } .stat b { font-size:15px; }
+    #dn { position:fixed; right:10px; bottom:14px; padding:8px 12px; }
+    #side { top:auto; bottom:0; left:0; width:auto; right:0; border-radius:12px 12px 0 0; display:none; }
+    #card { top:auto; bottom:0; left:0; right:0; width:auto; max-height:55%; border-radius:16px 16px 0 0; transform:translateY(110%); }
+    #hint { display:none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="bar">
+  <div class="panel" id="brand"><div class="mark">RH</div><div><b>Revenue Holdings LLC</b><span>Demo with made-up numbers</span></div></div>
+  <button class="panel" id="dn">Switch to day</button>
+  <div class="panel" id="totals">
+    <div class="stat"><small>Today</small><b id="tToday">$0</b></div>
+    <div class="stat"><small>Waiting at HQ</small><b id="tHQ">$0</b></div>
+    <div class="stat"><small>Banked</small><b id="tBank">$0</b></div>
+  </div>
+  <div class="panel" id="split">
+    <div class="seg"><small>Operations 30%</small><b id="sOps">$0</b><div class="track"><div class="fill" id="fOps"></div></div></div>
+    <div class="seg"><small>Savings 25%</small><b id="sSav">$0</b><div class="track"><div class="fill" id="fSav"></div></div></div>
+    <div class="seg"><small>Remaining 45%</small><b id="sRem">$0</b><div class="track"><div class="fill" id="fRem"></div></div></div>
+  </div>
+</div>
+
+<div class="panel" id="side">
+  <h3>Companies</h3>
+  <div id="list"></div>
+  <h3 class="mt">Latest payments</h3>
+  <div id="rows"></div>
+</div>
+<div id="labels"></div>
+
+<div class="panel" id="card">
+  <button class="close" id="closeCard">Close</button>
+  <h2 id="cName"></h2>
+  <div class="sub" id="cSub"></div>
+  <div class="kpis">
+    <div class="kpi"><small>Today</small><b id="kToday">$0</b></div>
+    <div class="kpi"><small id="kCountL">Payments</small><b id="kCount">0</b></div>
+    <div class="kpi"><small>Average</small><b id="kAvg">$0</b></div>
+  </div>
+  <div class="stats" id="cStats"></div>
+  <div id="cGoal"></div>
+  <svg id="spark" viewBox="0 0 300 54" preserveAspectRatio="none"></svg>
+  <h3 id="cListT">Going on here</h3>
+  <ul id="cList"></ul>
+  <div class="note">Made-up numbers for the demo. The real version would use your own figures.</div>
+</div>
+
+<div id="hint">Click a building to see its numbers. Drag to rotate, right-drag to move, scroll to zoom.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
+import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+await document.fonts.load('600 40px Inter'); await document.fonts.load('700 80px Inter');
+
+// ---------- city grid ----------
+// Blocks are 10x10, centred every 12 units; roads (2 wide) run between them.
+const B = 12, HALF = 2;                        // block pitch, blocks from -HALF..HALF
+const ROADS = [-30, -18, -6, 6, 18, 30];        // road centre lines (x and z)
+const EXT = 34;                                 // city extent
+
+// ---------- data ----------
+// Lots are the eight blocks around HQ. The block straight behind the tower (from the camera) is a park.
+const COMPANIES = [
+  { id:'fin', name:'Revenue Financial Services', sub:'Credit consulting and funding', color:0x4f8cff, range:[300,1500], lot:[12, 0],
+    acts:['Consultants meeting with clients','Credit reports under review','Dispute letters going out','Funding applications in progress'] },
+  { id:'ai',  name:'Revenue Credit AI', sub:'Automated credit analysis', color:0x9b7bff, range:[49,299], lot:[12, 12],
+    acts:['AI analyzing credit reports','Dispute letters generated automatically','Customers signing up on their phones'] },
+  { id:'re',  name:'Revenue Real Estate Investment', sub:'Rentals and renovations', color:0xff7a59, range:[1200,4500], lot:[0, 12],
+    acts:['Agents showing properties','Crews renovating houses','Rent collected from tenants','Keys handed to new owners'] },
+  { id:'cd',  name:'Consumer Direct', sub:'SmartCredit affiliate revenue', color:0x2ad1b5, range:[20,120], lot:[-12, 12],
+    acts:['New credit-monitoring sign-ups','Referral links clicked','Commissions landing'] },
+  { id:'lux', name:'Lux Mobile Lab Screening', sub:'DNA and drug screening', color:0xff5c9d, range:[75,350], lot:[-12, 0],
+    acts:['Technicians processing samples','Mobile vans out on calls','Receptionists booking appointments'] },
+  { id:'ryd', name:'Rydex Car Rental', sub:'Fleet rentals', color:0xff9f2e, range:[90,600], lot:[0, -12],
+    acts:['Customers picking up cars','Fleet washed and serviced','Cars leaving and returning to the lot'] },
+  { id:'sev', name:'Sevyn by Youth Sportify', sub:'Youth sports highlights app', color:0x4cd964, range:[10,60], lot:[12, -12],
+    acts:['Athletes playing football and basketball','Coaches filming and tagging games','Parents watching highlights'] },
+];
+const BANK = { id:'bank', name:'Corporate Bank', sub:'Deposits split 30 / 25 / 45', color:0xf2c14e, lot:[24, 0] };
+const HQ = { id:'hq', name:'Revenue Holdings LLC', sub:'Corporate headquarters', color:0xf2c14e, lot:[0, 0] };
+const PARK = [-12, -12];
+
+// ---------- renderer / scene ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 2; c.height = 512; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#04060d'); gr.addColorStop(0.55, '#0b1326'); gr.addColorStop(0.85, '#1d1f3a'); gr.addColorStop(1, '#2a2240');
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; window.NIGHT_BG = t; }
+scene.fog = new THREE.Fog(0x161a30, 75, 150);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.22; }
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
+const HOME_DESK = { pos:new THREE.Vector3(66, 64, 38), target:new THREE.Vector3(3, 0, 3) };
+const HOME_PHONE = { pos:new THREE.Vector3(4 + 52, 66, 0), target:new THREE.Vector3(4, 0, 0) };   // portrait: look along the short axis so every company fits
+let HOME = innerWidth < 760 ? HOME_PHONE : HOME_DESK;
+camera.position.copy(HOME.pos);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(HOME.target);
+controls.enableRotate = true;
+controls.minPolarAngle = 0.45; controls.maxPolarAngle = 1.12;   // keep it a map view, never under the ground
+controls.rotateSpeed = 0.6;
+controls.enableDamping = true;
+controls.screenSpacePanning = false;
+controls.minDistance = 14; controls.maxDistance = 120;
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+
+const hemi = new THREE.HemisphereLight(0x7088c8, 0x141a26, 1.35); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0xb4c6ff, 1.25);
+moon.position.set(-30, 50, 20);
+moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048);
+Object.assign(moon.shadow.camera, { left:-40, right:40, top:40, bottom:-40, near:1, far:150 });
+moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.03; moon.shadow.radius = 4;
+scene.add(moon);
+const rim = new THREE.DirectionalLight(0x6d7dff, 0.7); rim.position.set(-40, 25, -50); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffb27a, 0.35); fill.position.set(40, 8, 30); scene.add(fill);
+// warm glow over the centre of town
+const warm = new THREE.PointLight(0xffb066, 40, 26, 1.8); warm.position.set(6, 3, 6); scene.add(warm);
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { samples:4, type:THREE.HalfFloatType }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.45, 0.9);
+composer.addPass(bloom);
+// tilt-shift: soft top and bottom edges, the miniature-city look
+const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
+tiltH.uniforms.r.value = tiltV.uniforms.r.value = 0.5;
+composer.addPass(tiltH); composer.addPass(tiltV);
+composer.addPass(new OutputPass());
+
+// ---------- helpers ----------
+const mats = {};
+function mat(color, opts = {}) {
+  const key = color + JSON.stringify(opts);
+  return mats[key] ||= new THREE.MeshStandardMaterial({ color, roughness:.8, metalness:0, ...opts });
+}
+const glowMat = c => mat(c, { emissive:c, emissiveIntensity:1.1 });
+function box(w, h, d, color, r = 0.12, opts) {
+  r *= 0.4;   // small bevels: catches light on edges without looking like toy blocks
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w/2, h/2, d/2)), opts?.isMaterial ? opts : mat(color, opts));
+  m.castShadow = m.receiveShadow = true; return m;
+}
+function cyl(rt, rb, h, color, seg = 20, opts) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, opts));
+  m.castShadow = m.receiveShadow = true; return m;
+}
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+
+// window facade texture (lit windows at night), shared by every tower
+function facadeTexture(seed) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+  for (let y = 8; y < 256; y += 16) for (let x = 6; x < 128; x += 16) {
+    const r = Math.random();
+    if (Math.random() > seed) continue;
+    g.fillStyle = r < 0.8 ? '#ffcf86' : r < 0.93 ? '#fff1d2' : '#9fd0ff';
+    g.globalAlpha = rand(0.45, 1); g.fillRect(x, y, 10, 9);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const FACADES = [0.18, 0.35, 0.5, 0.62, 0.78, 0.28].map(facadeTexture);   // from mostly dark offices to fully lit flats
+// matching colour map: metal spandrels and mullions around dark glass, so unlit windows still read as windows
+const GLASS = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#8a919c'; g.fillRect(0, 0, 128, 256);
+  for (let y = 8; y < 256; y += 16) { g.fillStyle = '#767d88'; g.fillRect(0, y - 3, 128, 2);
+    for (let x = 6; x < 128; x += 16) { g.fillStyle = '#1b2431'; g.fillRect(x, y, 10, 9); g.fillStyle = 'rgba(160,190,230,.18)'; g.fillRect(x, y, 10, 3); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
+// mixed materials: navy glass, concrete, brick, sandstone, teal glass
+const BODY = [0x2a3040, 0x31384a, 0x3a3f4d, 0x55585f, 0x5a3a30, 0x6e3f32, 0x7a6a55, 0x6b6150, 0x2f4a55, 0x44494f];
+const aoMat = () => new THREE.MeshBasicMaterial({ color:0x000000, map:SOFT, transparent:true, opacity:0.55, depthWrite:false });
+function contact(parent, w, d, y = 0.01) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.7, d * 1.7), aoMat()); m.rotation.x = -Math.PI/2; m.position.y = y; parent.add(m); }
+function skyscraper(x, z, w, d, h) {
+  const g = new THREE.Group(); g.position.set(x, 0.22, z); scene.add(g); contact(g, w, d);
+  const tiers = h > 9 ? 3 : h > 5 ? 2 : 1;
+  let y = 0, cw = w, cd = d;
+  const body = pick(BODY);
+  for (let i = 0; i < tiers; i++) {
+    const th = (i === 0 ? 0.55 : 0.45 / (tiers - 1 || 1)) * h;
+    const t = tower(cw, th, cd, body); t.position.y = y + th / 2; g.add(t);
+    const ledge = box(cw + 0.2, 0.14, cd + 0.2, 0x434a5c, 0.07); ledge.position.y = y + th; g.add(ledge);
+    y += th; cw *= 0.78; cd *= 0.78;
+  }
+  const r = Math.random() * 1.6;
+  if (r < 0.12) { const wt = cyl(0.45, 0.45, 0.8, 0x4a3b30, 12); wt.position.set(cw * .2, y + 0.65, 0); g.add(wt);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.35, 12), mat(0x3a2e26)); cone.position.set(cw * .2, y + 1.22, 0); g.add(cone);
+    [-.3, .3].forEach(o => { const leg = cyl(.03, .03, .4, 0x222222, 4); leg.position.set(cw * .2 + o, y + 0.2, o); g.add(leg); }); }
+  else if (r < 0.3) { for (let k = 0; k < 2; k++) { const ac = box(0.5, 0.3, 0.4, 0x5a6070, 0.06); ac.position.set(rand(-cw/3, cw/3), y + 0.16, rand(-cd/3, cd/3)); g.add(ac); } }
+  else if (r < 0.42) { const sp = cyl(0.03, 0.08, 1.6, 0x8a9099, 6); sp.position.y = y + 0.8; g.add(sp);
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glowMat(0xff3b3b)); bl.position.y = y + 1.65; g.add(bl); blinkers.push(bl); }
+  else if (r < 0.55) { const crown = box(cw * 0.9, 0.5, cd * 0.9, 0x3b4255, 0.15); crown.position.y = y + 0.25; g.add(crown);
+    const rm = glowMat(pick([0x4fd1ff, 0xf2c14e, 0xff6fa8])), W = cw * 0.92, D = cd * 0.92;
+    [[0, D/2, W, 0.06], [0, -D/2, W, 0.06], [W/2, 0, 0.06, D], [-W/2, 0, 0.06, D]].forEach(([px, pz, bw, bd]) => { const e = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, bd), rm); e.position.set(px, y + 0.52, pz); g.add(e); }); }
+  return g;
+}
+const blinkers = [];
+[...FACADES, GLASS].forEach(t => t.repeat.set(1 / 5.6, 1 / 9.2));   // UVs are in world units, so one texture tiles every tower
+const facadeMats = {};
+function facadeMat(color) {
+  const i = Math.floor(Math.random() * FACADES.length), key = color + '_' + i;
+  return facadeMats[key] ||= new THREE.MeshStandardMaterial({ color:new THREE.Color(color).offsetHSL(0, -0.05, 0.28), map:GLASS, roughness:.42, metalness:.35,
+    emissive:0xffffff, emissiveMap:FACADES[i], emissiveIntensity:0.95 });
+}
+function roundedRect(w, d, r) {
+  const sh = new THREE.Shape(), x = -w/2, y = -d/2;
+  sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+  sh.lineTo(x + w, y + d - r); sh.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+  sh.lineTo(x + r, y + d); sh.quadraticCurveTo(x, y + d, x, y + d - r);
+  sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
+}
+function tower(w, h, d, color = pick(BODY)) {
+  const r = Math.min(w, d) * (Math.random() < .7 ? 0.03 : rand(0.1, 0.2));   // mostly crisp corners, a few rounded ones
+  const geo = new THREE.ExtrudeGeometry(roundedRect(w, d, r), { depth:h, bevelEnabled:false, curveSegments:6 });
+  geo.rotateX(-Math.PI / 2); geo.translate(0, -h / 2, 0);
+  const mesh = new THREE.Mesh(geo, [mat(0x1c2130), facadeMat(color)]);
+  mesh.castShadow = mesh.receiveShadow = true; mesh.position.y = h / 2; return mesh;
+}
+
+function signSprite(text, color) {
+  const c = document.createElement('canvas'), font = '600 40px Inter, system-ui, sans-serif';
+  let g = c.getContext('2d'); g.font = font; const tw = Math.ceil(g.measureText(text).width);
+  c.width = tw + 96; c.height = 96; g = c.getContext('2d');
+  g.fillStyle = 'rgba(12,15,22,.92)'; g.beginPath(); g.roundRect(2, 8, c.width - 4, 80, 14); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = hex(color); g.beginPath(); g.arc(38, 48, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#eef1f5'; g.font = font; g.textBaseline = 'middle'; g.fillText(text, 62, 50);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, depthWrite:false, depthTest:false, sizeAttenuation:false, fog:false }));
+  s.scale.set(0.019 * c.width / 96, 0.019, 1); s.renderOrder = 5; return s;
+}
+
+function radial(inner = 0) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, inner * 64, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(inner ? 0.25 : 0, 'rgba(255,255,255,1)');
+  gr.addColorStop(inner ? 0.6 : 0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  if (!inner) { const g2 = g.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(.4, 'rgba(255,255,255,.5)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = g2; }
+  else g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t;
+}
+const SOFT = radial(0), HALO = radial(0.55);
+// ---------- ground, blocks, roads ----------
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(EXT*2 + 60, EXT*2 + 60), mat(0x161a22));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+const sidewalkMat = (() => {   // pale pavers with faint joints
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#6a6f78'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#5b6069';
+  for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 1, 64); g.fillRect(0, i, 64, 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map:t, roughness:.9 }); })();
+const blocks = [];
+for (let i = -HALF - 0; i <= HALF; i++) for (let j = -HALF; j <= HALF; j++) blocks.push([i * B, j * B]);
+blocks.forEach(([x, z]) => {
+  const isLot = [...COMPANIES, BANK, HQ].some(c => c.lot[0] === x && c.lot[1] === z);
+  const isPark = !isLot && ((x === PARK[0] && z === PARK[1]) || x + z >= 24);
+  const kerb = box(10, 0.22, 10, isPark ? 0x1d3324 : 0x3a3f4b, 0.08); kerb.position.set(x, 0.11, z); scene.add(kerb);
+  // paved sidewalk ring around every block (lamps, staff and pedestrians stand on it)
+  [[0, 4.55, 10, 0.9], [0, -4.55, 10, 0.9], [4.55, 0, 0.9, 8.2], [-4.55, 0, 0.9, 8.2]].forEach(([dx, dz, w, d]) => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), sidewalkMat); s.position.set(x + dx, 0.222, z + dz); s.receiveShadow = true; scene.add(s); });
+});
+// road markings
+const dashMat = mat(0xc9b37a, { emissive:0x3a3320, emissiveIntensity:.4 });
+const dashGeo = new THREE.PlaneGeometry(0.9, 0.12);
+const dashes = new THREE.InstancedMesh(dashGeo, dashMat, 2 * ROADS.length * 40);
+let di = 0; const dm = new THREE.Object3D();
+ROADS.forEach(r => {
+  for (let t = -EXT; t <= EXT; t += 2) {
+    if (ROADS.some(q => Math.abs(q - t) < 2.6)) continue;   // stop short of the crosswalks
+    dm.rotation.set(-Math.PI/2, 0, 0); dm.position.set(t, 0.02, r); dm.updateMatrix(); dashes.setMatrixAt(di++, dm.matrix);
+    dm.rotation.set(-Math.PI/2, 0, Math.PI/2); dm.position.set(r, 0.02, t); dm.updateMatrix(); dashes.setMatrixAt(di++, dm.matrix);
+  }
+});
+dashes.count = di; scene.add(dashes);
+
+// zebra crossings on every intersection near the centre
+{ const zw = []; [-18, -6, 6, 18].forEach(x => [-18, -6, 6, 18].forEach(z => {
+    for (let k = -3; k <= 3; k++) { const o = k * 0.26;
+      zw.push([x + o, z - 1.55, 0], [x + o, z + 1.55, 0], [x - 1.55, z + o, 1], [x + 1.55, z + o, 1]); } }));
+  const zi = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.14, 0.9), mat(0xd9dce2, { roughness:.9 }), zw.length);
+  zw.forEach(([x, z, r], i) => { dm.rotation.set(-Math.PI/2, 0, r ? Math.PI/2 : 0); dm.position.set(x, 0.021, z); dm.updateMatrix(); zi.setMatrixAt(i, dm.matrix); });
+  zi.receiveShadow = true; scene.add(zi); }
+// traffic lights on two corners of every inner intersection (on the sidewalk)
+{ const spots = []; [-18, -6, 6, 18].forEach(x => [-18, -6, 6, 18].forEach(z => spots.push([x + 1.45, z + 1.45, 0], [x - 1.45, z - 1.45, 1])));
+  const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.05, 1.7, 6), mat(0x2a2e36), spots.length);
+  const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.42, 0.14), mat(0x15171c), spots.length);
+  const red = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), glowMat(0xff3b30), spots.length);
+  const grn = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), glowMat(0x34d17a), spots.length);
+  let ri = 0, gi = 0;
+  spots.forEach(([x, z, k], i) => {
+    dm.rotation.set(0, k ? Math.PI : 0, 0);
+    dm.position.set(x, 1.07, z); dm.updateMatrix(); pole.setMatrixAt(i, dm.matrix);
+    dm.position.set(x, 1.95, z); dm.updateMatrix(); head.setMatrixAt(i, dm.matrix);
+    const s = k ? -1 : 1, isRed = (i + k) % 2 === 0;
+    dm.position.set(x - s * 0.075, isRed ? 2.07 : 1.83, z - s * 0.075); dm.updateMatrix();
+    (isRed ? red : grn).setMatrixAt(isRed ? ri++ : gi++, dm.matrix);
+  });
+  red.count = ri; grn.count = gi; pole.castShadow = true; scene.add(pole, head, red, grn); }
+// street lights: pole + bulb + warm pool on the ground (instanced)
+const lampSpots = [];
+ROADS.forEach(r => { for (let t = -EXT + 3; t <= EXT; t += 9) {
+  if (ROADS.some(q => Math.abs(q - t) < 2)) continue;
+  lampSpots.push([t, r + 1.2], [r - 1.2, t]);
+}});
+const poleI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 2.4, 6), mat(0x232733), lampSpots.length);
+const bulbI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), glowMat(0xffd08a), lampSpots.length);
+const poolI = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4),
+  new THREE.MeshBasicMaterial({ color:0xffb46e, map:SOFT, transparent:true, opacity:0.2, depthWrite:false, blending:THREE.AdditiveBlending }), lampSpots.length);
+lampSpots.forEach(([x, z], i) => {
+  dm.rotation.set(0, 0, 0); dm.position.set(x, 1.2, z); dm.updateMatrix(); poleI.setMatrixAt(i, dm.matrix);
+  dm.position.set(x, 2.45, z); dm.updateMatrix(); bulbI.setMatrixAt(i, dm.matrix);
+  dm.rotation.set(-Math.PI/2, 0, 0); dm.position.set(x, 0.24, z); dm.updateMatrix(); poolI.setMatrixAt(i, dm.matrix);
+});
+poleI.castShadow = true; scene.add(poleI, bulbI, poolI);
+
+// trees
+const LEAF_MATS = [0x2a4a2c, 0x33502a, 0x24432f, 0x3b5530].map(c => mat(c, { roughness:.95 }));
+const LEAF_GEOS = [0, 1, 2].map(() => {
+  const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + Math.sin(v.x * 5.1) * Math.cos(v.y * 4.3 + v.z * 3.7) * 0.12 + rand(-.05, .05); p.setXYZ(i, v.x * n, v.y * n * 0.9, v.z * n); }
+  geo.computeVertexNormals(); return geo;
+});
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = cyl(0.1*s, 0.14*s, 0.7*s, 0x3b2a20, 6); trunk.position.y = 0.55*s; g.add(trunk);
+  // lumpy leaf clusters in a few greens instead of smooth balls
+  const leaf = pick(LEAF_MATS);
+  [[0, 1.3, 0, .55], [.3, 1.08, .15, .4], [-.28, 1.02, -.1, .42], [.05, 1.6, -.05, .36]].forEach(([x, y, z, r]) => {
+    const b = new THREE.Mesh(pick(LEAF_GEOS), leaf); b.scale.setScalar(r * s * rand(.9, 1.1)); b.rotation.set(rand(0, 6), rand(0, 6), 0);
+    b.position.set(x*s, y*s, z*s); b.castShadow = b.receiveShadow = true; g.add(b); });
+  g.position.set(x, 0.2, z); scene.add(g);
+}
+
+// trees inside a block: kept off the kerb edge, off paths/fountains (ok), and not overlapping each other
+function scatterTrees(x, z, n, ok) {
+  const placed = [];
+  for (let tries = 0; placed.length < n && tries < 200; tries++) {
+    const dx = rand(-3.3, 3.3), dz = rand(-3.3, 3.3);   // crowns stay inside the sidewalk ring, clear of the lamp posts
+    if (!ok(dx, dz) || placed.some(([px, pz]) => Math.hypot(px - dx, pz - dz) < 1.5)) continue;
+    placed.push([dx, dz]); tree(x + dx, z + dz, rand(0.85, 1.2));
+  }
+}
+
+// filler city on every block that isn't a lot
+// Blocks are split into parcels of different sizes (some by a narrow alley); each parcel gets towers, a slab, a row of shops or a parking lot.
+const lotKeys = new Set([...COMPANIES, BANK, HQ].map(c => c.lot.join(',')));
+const IN = 3.9;   // usable half-size inside the sidewalk ring
+const alleyMat = mat(0x1b1f28, { roughness:.95 });
+function parkedCar(x, z, ry) {
+  const car = makeVehicle(pick(CAR_COLORS_P));
+  car.traverse(o => { if (o.material && o.material.map === SOFT) o.visible = false; });   // no headlight beams on parked cars
+  car.scale.setScalar(0.92); car.position.set(x, 0.22, z); car.rotation.y = ry; scene.add(car);
+}
+const CAR_COLORS_P = [0xd94545, 0x3b6fd9, 0xe9ecef, 0xf2c14e, 0x22252c, 0x6c7a89, 0x2fb38a, 0x8a8f99];
+function parkingLot(cx, cz, w, d) {
+  const lot = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), alleyMat); lot.position.set(cx, 0.222, cz); lot.receiveShadow = true; scene.add(lot);
+  const alongX = w >= d, L = alongX ? w : d, S = alongX ? d : w;
+  const rows = S > 4.5 ? [-S / 2 + 1, S / 2 - 1] : [0];
+  const lineMat = mat(0xcfd3da);
+  rows.forEach(ro => {
+    for (let s = -L / 2 + 0.6; s <= L / 2 - 0.6; s += 1.05) {
+      const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 1.6), lineMat); ln.rotation.x = -Math.PI / 2;
+      if (!alongX) ln.rotation.z = Math.PI / 2;
+      ln.position.set(alongX ? cx + s : cx + ro, 0.23, alongX ? cz + ro : cz + s); scene.add(ln);
+      if (s + 0.52 < L / 2 - 0.6 && Math.random() < 0.6) {
+        const m = s + 0.52; parkedCar(alongX ? cx + m : cx + ro, alongX ? cz + ro : cz + m, alongX ? Math.PI / 2 : 0);
+      }
+    }
+  });
+}
+function fillParcel(cx, cz, w, d, far, toCam) {
+  const small = Math.min(w, d);
+  const r = Math.random();
+  if (toCam > 0.4 || (small < 3.4 && r < 0.6)) {   // row of shops / houses along the long side
+    const alongX = w >= d, L = alongX ? w : d, S = alongX ? d : w;
+    const n = Math.max(2, Math.round(L / rand(1.5, 2.3))), seg = L / n, rowsS = S > 5.2 ? [-S / 4, S / 4] : [0], depth = Math.min(2.8, S / rowsS.length - 0.4);
+    rowsS.forEach(ro => { for (let k = 0; k < n; k++) {
+      const o = -L / 2 + seg * (k + .5), ww = seg - rand(0.1, 0.35), dd = depth - rand(0, 0.5);
+      skyscraper(alongX ? cx + o : cx + ro, alongX ? cz + ro : cz + o, alongX ? ww : dd, alongX ? dd : ww, rand(1.0, 2.2));
+    } });
+    return;
+  }
+  if (r < 0.14 && small > 2.5) { parkingLot(cx, cz, w, d); return; }
+  if (r < 0.34 && far > 1) {   // mid-rise apartment slab
+    skyscraper(cx, cz, w - rand(0.6, 1), d - rand(0.6, 1), rand(3.5, 6)); return;
+  }
+  // towers: split big parcels into 2 or 4
+  const nx = w > 5.2 ? 2 : 1, nz = d > 5.2 ? 2 : 1, sw = w / nx, sd = d / nz;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    let h = rand(3, 6.5) + far * rand(2.5, 5.5) - Math.max(0, toCam) * 2;
+    if (far > 1 && Math.random() < 0.07) h *= 1.75;   // the odd landmark tower
+    skyscraper(cx - w / 2 + sw * (i + .5), cz - d / 2 + sd * (j + .5), sw - rand(0.6, 1.2), sd - rand(0.6, 1.2), h);
+  }
+}
+// foreground blocks are all different: a park, a plaza, a parking lot with trees, a park with a diagonal path
+const FRONT = { '24,24':'park', '12,24':'parking', '24,12':'plaza', '0,24':'diag' };
+blocks.forEach(([x, z]) => {
+  const key = x + ',' + z;
+  if (lotKeys.has(key)) return;
+  if (x + z >= 24) {
+    const kind = FRONT[key] || 'park';
+    if (kind === 'park') {   // two paths crossing at a small round plaza
+      [0, Math.PI / 2].forEach(ry => { const p = box(10, 0.04, 1, 0x5b6068, 0.02); p.position.set(x, 0.23, z); p.rotation.y = ry; p.receiveShadow = true; scene.add(p); });
+      const plz = cyl(1.4, 1.4, 0.045, 0x5b6068, 32); plz.position.set(x, 0.235, z); scene.add(plz);
+      scatterTrees(x, z, 8, (dx, dz) => Math.abs(dx) > 1.1 && Math.abs(dz) > 1.1);
+    } else if (kind === 'diag') {   // one path corner to corner
+      const p = box(11.3, 0.04, 1, 0x5b6068, 0.02); p.position.set(x, 0.23, z); p.rotation.y = Math.PI / 4; scene.add(p);
+      scatterTrees(x, z, 9, (dx, dz) => Math.abs(dx - dz) > 1.4);
+    } else if (kind === 'plaza') {  // paved square, trees around the edge, a kiosk
+      const pv = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.012, 8.2), sidewalkMat); pv.position.set(x, 0.222, z); pv.receiveShadow = true; scene.add(pv);
+      [[-2.9, -2.9], [0, -2.9], [2.9, -2.9], [-2.9, 0], [2.9, 0], [-2.9, 2.9], [0, 2.9], [2.9, 2.9]].forEach(([dx, dz]) => tree(x + dx, z + dz, 0.8));
+      const kiosk = box(1.4, 0.9, 1, 0x7a5a3a, 0.05); kiosk.position.set(x + 0.6, 0.67, z - 0.4); scene.add(kiosk);
+      const awn = box(1.6, 0.08, 1.2, 0, 0.02, mat(0xc0392b)); awn.position.set(x + 0.6, 1.15, z - 0.4); scene.add(awn);
+    } else {                        // parking lot with a strip of trees
+      parkingLot(x - 0.9, z, 6.2, 7.8);
+      for (let k = -3; k <= 3; k += 2) tree(x + 3.2, z + k, 0.8);
+    }
+    return;
+  }
+  if (x === PARK[0] && z === PARK[1]) { // park with a fountain and trees
+    scatterTrees(x, z, 12, (dx, dz) => Math.hypot(dx, dz) > 2.4);
+    const pool = cyl(1.4, 1.5, 0.3, 0x2d3443, 24); pool.position.set(x, 0.35, z); scene.add(pool);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(1.25, 24), glowMat(0x3fa9ff)); water.material = mat(0x2e8fe0, { emissive:0x1a6fd0, emissiveIntensity:1.3 });
+    water.rotation.x = -Math.PI/2; water.position.set(x, 0.51, z); scene.add(water);
+    return;
+  }
+  const far = Math.max(Math.abs(x), Math.abs(z)) / B, toCam = (x + z) / (2 * B);
+  if (Math.random() < 0.5) {   // split by an alley into two parcels of different sizes
+    const alongX = Math.random() < .5, c = rand(-1.6, 1.6), aw = 0.8;
+    const alley = new THREE.Mesh(new THREE.BoxGeometry(alongX ? 2 * IN + 0.4 : aw, 0.012, alongX ? aw : 2 * IN + 0.4), alleyMat);
+    alley.position.set(alongX ? x : x + c, 0.223, alongX ? z + c : z); alley.receiveShadow = true; scene.add(alley);
+    const a0 = -IN, a1 = c - aw / 2, b0 = c + aw / 2, b1 = IN;
+    if (alongX) { fillParcel(x, z + (a0 + a1) / 2, 2 * IN, a1 - a0, far, toCam); fillParcel(x, z + (b0 + b1) / 2, 2 * IN, b1 - b0, far, toCam); }
+    else { fillParcel(x + (a0 + a1) / 2, z, a1 - a0, 2 * IN, far, toCam); fillParcel(x + (b0 + b1) / 2, z, b1 - b0, 2 * IN, far, toCam); }
+  } else fillParcel(x, z, 2 * IN, 2 * IN, far, toCam);
+});
+
+// street trees on some sidewalks (not in front of company lots), kept clear of lamp posts and corners
+blocks.forEach(([x, z]) => {
+  if (lotKeys.has(x + ',' + z) || Math.random() < 0.35) return;
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([sx, sz]) => {
+    if (Math.random() < 0.4) return;
+    for (let t = -3.3; t <= 3.3; t += 2.2) {
+      const px = sx ? x + sx * 4.4 : x + t, pz = sz ? z + sz * 4.4 : z + t;
+      if (lampSpots.some(([lx, lz]) => Math.hypot(lx - px, lz - pz) < 1.1)) continue;
+      tree(px, pz, rand(0.55, 0.7));
+    }
+  });
+});
+
+// ---------- clickable buildings ----------
+const labelsEl = document.getElementById('labels');
+const clickables = [];
+function register(group, info, radius, signY) {
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2.6, radius * 2.6),
+    new THREE.MeshBasicMaterial({ color:0x2fd27a, map:HALO, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false }));
+  glow.rotation.x = -Math.PI/2; glow.position.y = 0.3; group.add(glow);
+  const sign = signSprite(info.name, info.color); sign.position.set(0, signY, 0); group.add(sign);
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Open ' + info.name; labelsEl.appendChild(tag);
+  // a warm floodlight over every business so it reads at night
+  const flood = new THREE.PointLight(0xffd6a0, 32, radius * 3.2, 1.6); flood.position.set(0, Math.min(signY, 7) + 1.5, 0); group.add(flood);
+  const entry = { obj:group, info, glow, tag, sign, flash:0, hover:0, signY };
+  clickables.push(entry); info.entry = entry; return entry;
+}
+function windowsOn(parent, w, h, d, rows, cols, y0 = 0) {
+  const m = mat(0xffd59a, { emissive:0xffb85c, emissiveIntensity:0.85 });
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (Math.random() < 0.2) continue;
+    const wnd = new THREE.Mesh(new THREE.PlaneGeometry(w/(cols*1.7), h/(rows*2.1)), m);
+    wnd.position.set(-w/2 + (c + .5) * w/cols, y0 - h/2 + (r + .55) * h/rows, d/2 + 0.02); parent.add(wnd);
+    const w2 = wnd.clone(); w2.rotation.y = Math.PI/2; w2.position.set(w/2 + 0.02, wnd.position.y, -d/2 + (c + .5) * d/cols); parent.add(w2);
+  }
+}
+function makeVehicle(body, accent, van = false) {
+  const g = new THREE.Group();
+  const b = box(van ? 1.8 : 1.6, van ? 0.9 : 0.5, 0.8, body, 0.12); b.position.y = van ? 0.6 : 0.4; g.add(b);
+  if (!van) { const cab = box(0.9, 0.42, 0.72, body, 0.12); cab.position.set(-0.1, 0.8, 0); g.add(cab); }
+  if (accent) { const s = box(1.82, 0.16, 0.82, accent, 0.04); s.position.y = 0.55; g.add(s); }
+  [[-0.5,0.4],[0.5,0.4],[-0.5,-0.4],[0.5,-0.4]].forEach(([x,z]) => {
+    const w = cyl(0.17, 0.17, 0.12, 0x111318, 12); w.rotation.x = Math.PI/2; w.position.set(x, 0.17, z); g.add(w);
+  });
+  const L = van ? 0.9 : 0.8;
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ color:0xfff0c8, map:SOFT, transparent:true, opacity:0.22, depthWrite:false, blending:THREE.AdditiveBlending }));
+  beam.rotation.x = -Math.PI/2; beam.position.set(L + 1.4, 0.03, 0); g.add(beam);
+  [-0.25, 0.25].forEach(z => {
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.16), glowMat(0xfff2c4)); head.position.set(L + 0.01, 0.42, z); g.add(head);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.14), glowMat(0xff2a2a)); tail.position.set(-L - 0.01, 0.42, z); g.add(tail);
+  });
+  return g;
+}
+
+// lit ground-floor glazing + entrance canopy on the side facing HQ (+z in the group)
+function frontage(g, w, d, color, y0 = 0) {
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.86, 0.7), mat(0xffe2b0, { emissive:0xffc57a, emissiveIntensity:0.9 }));
+  glass.position.set(0, y0 + 0.45, d / 2 + 0.03); g.add(glass);
+  const canopy = box(w * 0.36, 0.08, 0.7, color, 0.04); canopy.position.set(0, y0 + 0.95, d / 2 + 0.33); g.add(canopy);
+  [-1, 1].forEach(sx => { const pot = cyl(0.18, 0.14, 0.3, 0x50565f, 12); pot.position.set(sx * w * 0.4, 0.15, d / 2 + 0.6); g.add(pot);
+    const shrub = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), mat(0x2f6a45)); shrub.position.set(sx * w * 0.4, 0.45, d / 2 + 0.6); g.add(shrub); });
+}
+function parapet(g, w, d, y, color = 0x4a5266) {
+  const p = box(w + 0.12, 0.22, d + 0.12, color, 0.08); p.position.y = y; g.add(p);
+  const roof = box(w - 0.2, 0.1, d - 0.2, 0x242a38, 0.04); roof.position.y = y + 0.08; g.add(roof);
+}
+// face the street toward HQ, square to the grid (same side as the door in exitPoints)
+function faceHQ(g, [x, z]) { g.rotation.y = Math.abs(x) >= Math.abs(z) ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : (z > 0 ? Math.PI : 0); }
+function buildCompany(c) {
+  const g = new THREE.Group(); g.position.set(c.lot[0], 0.22, c.lot[1]); faceHQ(g, c.lot);
+  let signY = 5;
+  const accent = glowMat(c.color);
+  switch (c.id) {
+    case 'fin': {
+      const b = box(4.6, 5, 3.6, 0x3a4560, 0.35); b.position.y = 2.5; g.add(b); windowsOn(b, 4.6, 5, 3.6, 4, 4, 0.4);
+      parapet(g, 4.6, 3.6, 5.05); const band = box(4.72, 0.08, 3.72, 0, 0.03, accent); band.position.y = 4.75; g.add(band); frontage(g, 4.6, 3.6, c.color);
+      signY = 6.6; break; }
+    case 'ai': {
+      const t = cyl(1.7, 2, 4.4, 0x2f2a4d, 48); t.position.y = 2.2; g.add(t);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.11, 12, 56), accent); ring.rotation.x = Math.PI/2; ring.position.y = 3.2; g.add(ring); c.spin = ring;
+      const ring2 = ring.clone(); ring2.position.y = 1.4; ring2.scale.setScalar(1.06); g.add(ring2);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 12, 0, Math.PI*2, 0, Math.PI/2), mat(0x8fb4ff, { emissive:0x3355aa, emissiveIntensity:.8, roughness:.2 }));
+      dome.position.y = 4.4; dome.castShadow = true; g.add(dome);
+      signY = 6.6; break; }
+    case 're': {
+      [[-2, -1.6, 0x4a3b36], [2, -1.4, 0x3b4350], [0, 2, 0x47393d]].forEach(([x, z, col]) => {
+        const h = box(2.2, 1.6, 2, col, 0.22); h.position.set(x, 0.8, z); g.add(h); windowsOn(h, 2.2, 1.6, 2, 1, 2);
+        const porch = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), glowMat(0xffd08a)); porch.position.set(x + 0.5, 1.1, z + 1.04); g.add(porch);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.1, 4), mat(0x7a3426, { flatShading:true }));
+        roof.rotation.y = Math.PI/4; roof.position.set(x, 2.15, z); roof.castShadow = true; g.add(roof);
+      });
+      for (let i = 0; i < 3; i++) { const p = box(0.08, 2.3, 0.08, 0x8a9099, 0.02); p.position.set(3.4, 1.15, -2.5 + i * 0.9); g.add(p); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), glowMat(0xffe08a)); lamp.position.set(3.4, 2.4, -1.6); g.add(lamp);
+      const sold = box(0.9, 0.6, 0.06, 0, 0.02, accent); sold.position.set(-3.8, 0.9, 3.6); g.add(sold);
+      signY = 4.4; break; }
+    case 'cd': {
+      const b = box(4, 3, 3.4, 0x2c3a40, 0.3); b.position.y = 1.5; g.add(b); windowsOn(b, 4, 3, 3.4, 2, 4, 0.4); parapet(g, 4, 3.4, 3.05); frontage(g, 4, 3.4, c.color);
+      const mast = cyl(0.06, 0.08, 2, 0x8a9099, 8); mast.position.set(1.1, 4, 0.4); g.add(mast);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), accent); tip.position.set(1.1, 5.05, 0.4); g.add(tip); c.blink = tip;
+      const awn = box(4.1, 0.15, 1, 0, 0.05, accent); awn.position.set(0, 1.3, 2.1); g.add(awn);
+      signY = 5.6; break; }
+    case 'lux': {
+      const b = box(4.4, 2.6, 3.4, 0xdfe4ea, 0.3); b.position.y = 1.3; g.add(b); windowsOn(b, 4.4, 2.6, 3.4, 1, 4, 0.5); parapet(g, 4.4, 3.4, 2.65, 0xc9cfd6); frontage(g, 4.4, 3.4, c.color);
+      const stripe = box(4.46, 0.08, 3.46, 0, 0.03, accent); stripe.position.y = 2.1; g.add(stripe);
+      const van = makeVehicle(0xf4f6f8, c.color, true); van.position.set(1.6, 0, 3); van.rotation.y = Math.PI/2; g.add(van);
+      signY = 4.6; break; }
+    case 'ryd': {
+      const b = box(3, 2.2, 2.6, 0x3d3530, 0.3); b.position.set(-2, 1.1, -2); g.add(b); windowsOn(b, 3, 2.2, 2.6, 1, 3);
+      const roof = box(3.3, 0.14, 3, 0x2a2420, 0.06); roof.position.set(-2, 2.25, -1.8); g.add(roof); const trim = box(3.32, 0.06, 3.02, 0, 0.03, accent); trim.position.set(-2, 2.17, -1.8); g.add(trim);
+      [[1.6,-2.4,0xd94545],[1.6,-0.6,0x3b6fd9],[1.6,1.2,0xe9ecef],[-1.4,1.6,0x22252c],[1.6,3,0xf2c14e]].forEach(([x,z,col]) => {
+        const car = makeVehicle(col); car.position.set(x, 0, z); car.rotation.y = Math.PI/2; g.add(car);
+      });
+      signY = 4.2; break; }
+    case 'sev': {
+      const field = box(6.4, 0.08, 4.4, 0x2f7a3a, 0.02); field.position.set(0, 0.04, 1.4); g.add(field);
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 4.2), mat(0xffffff)); line.rotation.x = -Math.PI/2; line.position.set(0, 0.1, 1.4); g.add(line);
+      [-3, 3].forEach(x => { const gp = box(0.08, 1, 1.3, 0xffffff, 0.02); gp.position.set(x, 0.5, 1.4); g.add(gp); });
+      [[-3.3,-0.9],[3.3,-0.9],[-3.3,3.7],[3.3,3.7]].forEach(([x,z]) => { const m = cyl(0.06,0.06,3.2,0x8a9099,6); m.position.set(x,1.6,z); g.add(m);
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.25,0.25), glowMat(0xf6fbff)); l.position.set(x,3.25,z); g.add(l); });
+      const b = box(4, 2, 1.8, 0x2c3a2f, 0.3); b.position.set(0, 1, -2.6); g.add(b); windowsOn(b, 4, 2, 1.8, 1, 4);
+      const band = box(4.12, 0.08, 1.92, 0, 0.03, accent); band.position.set(0, 1.95, -2.6); g.add(band);
+      signY = 4.6; break; }
+  }
+  contact(g, 5, 5); scene.add(g);
+  register(g, c, 4.6, signY);
+}
+
+// HQ
+const hq = new THREE.Group(); hq.position.set(0, 0.22, 0); scene.add(hq); contact(hq, 4.2, 4.2, 0.13);
+const plaza = cyl(4.6, 4.7, 0.12, 0x4a4f5c, 48); plaza.position.y = 0.06; hq.add(plaza);
+const tw = box(3.6, 12, 3.6, 0x24324a, 0.2, { metalness:.4, roughness:.25 }); tw.position.y = 6; tw.rotation.y = Math.PI/4; hq.add(tw);
+const twWin = new THREE.Group(); twWin.rotation.y = Math.PI/4; twWin.position.y = 6; hq.add(twWin); windowsOn(twWin, 3.6, 12, 3.6, 24, 6);
+const hqBandMat = glowMat(0xf2c14e);
+for (let i = 0; i < 5; i++) { const band = box(3.7, 0.14, 3.7, 0, 0.04, hqBandMat); band.position.y = 1.4 + i * 2.5; band.rotation.y = Math.PI/4; hq.add(band); }
+const crown = box(2.6, 1.2, 2.6, 0xd9a521, 0.15, { metalness:.7, roughness:.3, emissive:0x6b4a08, emissiveIntensity:.6 }); crown.position.y = 12.6; crown.rotation.y = Math.PI/4; hq.add(crown);
+const spire = cyl(0.05, 0.12, 2, 0xd9a521, 8); spire.position.y = 14.2; hq.add(spire);
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), glowMat(0xff3b3b)); beacon.position.y = 15.25; hq.add(beacon);
+const hqTop = new THREE.Group(); hq.add(hqTop); [crown, spire, beacon].forEach(o => hqTop.add(o));   // lifted when HQ adds a floor
+// revenue screen on the face toward the camera
+const screenCanvas = document.createElement('canvas'); screenCanvas.width = 512; screenCanvas.height = 256;
+const screenTex = new THREE.CanvasTexture(screenCanvas); screenTex.colorSpace = THREE.SRGBColorSpace;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.55), new THREE.MeshBasicMaterial({ map:screenTex, toneMapped:false }));
+screen.position.set(1.3, 8.3, 1.3); screen.rotation.y = Math.PI/4; hq.add(screen);
+const screen2 = screen.clone(); screen2.position.set(-1.3, 8.3, -1.3); screen2.rotation.y = Math.PI/4 + Math.PI; hq.add(screen2);
+function drawScreen(total, flash) {
+  const g = screenCanvas.getContext('2d');
+  g.fillStyle = flash ? '#0c3d25' : '#08101c'; g.fillRect(0, 0, 512, 256);
+  g.strokeStyle = '#2fd27a'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 250);
+  g.fillStyle = '#7fe0a8'; g.font = '600 30px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('REVENUE TODAY', 28, 60);
+  g.fillStyle = '#ffffff'; g.font = '700 86px Inter, system-ui, sans-serif'; g.fillText(money(total), 28, 160);
+  g.fillStyle = '#7fe0a8'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('7 companies reporting', 28, 220);
+  screenTex.needsUpdate = true;
+}
+drawScreen(0, false);
+const hqEntry = register(hq, HQ, 4.8, 16.6);
+
+// bank
+const bank = new THREE.Group(); bank.position.set(BANK.lot[0], 0.22, BANK.lot[1]); faceHQ(bank, BANK.lot); scene.add(bank);
+const bBody = box(5, 2.8, 3.6, 0xd9d2c2, 0.08); bBody.position.set(0, 1.4, -0.6); bank.add(bBody);
+const ped = box(5.4, 0.35, 4, 0xcfc6b2, 0.06); ped.position.set(0, 2.95, -0.4); bank.add(ped);
+const tri = new THREE.Mesh(new THREE.ConeGeometry(2.9, 0.95, 4), mat(0xcfc6b2, { flatShading:true })); tri.rotation.y = Math.PI/4; tri.scale.set(1, 1, 0.75); tri.position.set(0, 3.6, -0.4); tri.castShadow = true; bank.add(tri);
+for (let i = 0; i < 5; i++) { const col = cyl(0.18, 0.21, 2.6, 0xf2ede2, 14); col.position.set(-2 + i * 1, 1.4, 1.4); bank.add(col); }
+const steps = box(5.2, 0.25, 0.9, 0xbdb4a0, 0.04); steps.position.set(0, 0.12, 2); bank.add(steps);
+const vault = cyl(0.6, 0.6, 0.12, 0xd9a521, 24, { metalness:.7, roughness:.3, emissive:0x5a3e08, emissiveIntensity:.5 }); vault.rotation.x = Math.PI/2; vault.position.set(0, 1.3, 1.2); bank.add(vault);
+const uplight = new THREE.Mesh(new THREE.CircleGeometry(3, 32), new THREE.MeshBasicMaterial({ color:0xf2c14e, transparent:true, opacity:.12, blending:THREE.AdditiveBlending, depthWrite:false }));
+uplight.rotation.x = -Math.PI/2; uplight.position.set(0, 0.05, 1.5); bank.add(uplight);
+const bankEntry = register(bank, BANK, 4.6, 5.2);
+
+COMPANIES.forEach(buildCompany);
+
+// ---------- routes along the streets ----------
+// Every lot exits onto the inner ring road (x or z = +-6), walks the ring, then crosses the plaza to HQ.
+const V = (x, z) => new THREE.Vector3(x, 0.24, z);
+function exitPoints([x, z]) {
+  if (Math.abs(x) >= Math.abs(z)) { const s = Math.sign(x); return { door:[x - s*4.4, z], road:[x - s*(B/2) + s*0, z] }; }
+  const s = Math.sign(z); return { door:[x, z - s*4.4], road:[x, z - s*(B/2)] };
+}
+function routeToHQ(lot) {
+  const { door, road } = exitPoints(lot);
+  const pts = [door];
+  if (Math.abs(road[0]) > 7 || Math.abs(road[1]) > 7) {   // outer block (bank): walk in along the street to the inner ring
+    const s = Math.sign(road[0]) || 1; pts.push(road, [road[0], 6 * (Math.sign(road[1]) || 1)], [6 * s, 6 * (Math.sign(road[1]) || 1)]);
+  } else pts.push(road);
+  const last = pts[pts.length - 1];
+  const edge = [THREE.MathUtils.clamp(last[0], -3.4, 3.4), THREE.MathUtils.clamp(last[1], -3.4, 3.4)];
+  const n = Math.hypot(...edge) || 1;
+  pts.push([last[0] === 6 || last[0] === -6 ? Math.sign(last[0]) * 5 : edge[0], last[1] === 6 || last[1] === -6 ? Math.sign(last[1]) * 5 : edge[1]]);
+  pts.push([edge[0] / n * 4.1, edge[1] / n * 4.1]);
+  return pts.map(p => V(...p));
+}
+
+// ---------- people ----------
+const SKIN = [0xf1c7a1, 0xd8a07a, 0xa86f4c, 0x7a4b30, 0xf5d5bb];
+function person(shirt, { ceo = false } = {}) {
+  const g = new THREE.Group();
+  // realistic proportions: head about 1/7 of height, long legs, narrow shoulders
+  const legGeo = new THREE.CapsuleGeometry(0.055, 0.44, 4, 8); legGeo.translate(0, -0.22, 0);   // pivot at the hip so the stride swings from there
+  const legL = new THREE.Mesh(legGeo, mat(ceo ? 0x15171c : pick([0x2a3348, 0x23262c, 0x4a4238, 0x3a4250]))); legL.position.set(-0.07, 0.56, 0); legL.castShadow = true; g.add(legL);
+  const legR = legL.clone(); legR.position.x = 0.07; g.add(legR);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.32, 6, 12), mat(ceo ? 0x15171c : shirt, { roughness:.9 })); body.scale.z = 0.7; body.position.y = 0.86; body.castShadow = true; g.add(body);
+  [-0.17, 0.17].forEach(x => { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.36, 4, 6), body.material); arm.position.set(x, 0.86, 0); arm.rotation.z = x > 0 ? 0.08 : -0.08; arm.castShadow = true; g.add(arm); });
+  if (ceo) { const tie = box(0.04, 0.24, 0.02, 0, 0.01, mat(0x8a1c24)); tie.position.set(0, 0.92, 0.1); g.add(tie); }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), mat(pick(SKIN), { roughness:.7 })); head.scale.set(0.9, 1.08, 0.95); head.position.y = 1.26; head.castShadow = true; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.104, 16, 8, 0, Math.PI*2, 0, Math.PI/2.4), mat(pick([0x2b1d14,0x4a3020,0x111111,0x8a5a2b]))); hair.scale.set(0.92, 1.05, 0.98); hair.position.y = 1.28; g.add(hair);
+  const carry = new THREE.Group(); carry.position.set(0, 0.84, 0.16); g.add(carry);
+  g.userData = { legL, legR, body, carry, phase:Math.random() * 6 };
+  if (ceo) g.scale.setScalar(1.25);
+  scene.add(g); return g;
+}
+function cashStack(amount) {
+  const g = new THREE.Group();
+  const n = THREE.MathUtils.clamp(Math.round(Math.log10(amount + 1) * 2.4), 1, 10);
+  const m = glowMat(0x2fd27a); m.emissiveIntensity = 0.9;
+  for (let i = 0; i < n; i++) { const bill = box(0.36, 0.06, 0.2, 0, 0.02, m); bill.position.set((Math.random()-.5)*0.04, i*0.066, 0); bill.rotation.y = (Math.random()-.5)*0.3; g.add(bill); }
+  return g;
+}
+function briefcase() { const g = new THREE.Group(); g.add(box(0.42, 0.3, 0.12, 0x5a3a22, 0.04)); const h = box(0.16, 0.05, 0.04, 0x2b1d14, 0.01); h.position.y = 0.18; g.add(h); return g; }
+
+// two staff waiting at each company door; they jump when a payment lands
+COMPANIES.forEach(c => {
+  const { door } = exitPoints(c.lot);
+  const along = Math.abs(c.lot[0]) >= Math.abs(c.lot[1]) ? [0, 1] : [1, 0];
+  c.staff = [-0.9, 0.9].map(o => { const p = person(c.color); p.position.copy(V(door[0] + along[0]*o, door[1] + along[1]*o)); p.lookAt(0, 0.24, 0); return p; });
+});
+
+const walkers = [];
+function walk(p, pts, speed, onArrive) { walkers.push({ p, pts:pts.map(v => v.clone()), i:0, speed, onArrive }); }
+// pedestrians on the sidewalks of the inner ring
+const sidewalk = () => { const s = pick([-1, 1]), t = rand(-16, 16), off = pick([-4.8, -7.2]); return Math.random() < .5 ? V(s * -off, t) : V(t, s * -off); };
+for (let i = 0; i < 8; i++) {
+  const p = person(pick([0x6f8fcf, 0xd9944a, 0x8fb86a, 0xc9799a, 0x9d91d9, 0xcfcfcf]));
+  p.position.copy(sidewalk());
+  const go = () => {
+    // stay on the same sidewalk line (never cut through a block)
+    const a = p.position.clone(), onX = [4.8, 7.2].some(o => Math.abs(Math.abs(a.x) - o) < 0.01);
+    const b = onX ? V(a.x, rand(-16, 16)) : V(rand(-16, 16), a.z);
+    walk(p, [b], rand(0.8, 1.3), () => setTimeout(go, rand(300, 2500)));
+  };
+  go();
+}
+// traffic on every street
+const cars = [];
+const CAR_COLORS = [0xd94545, 0x3b6fd9, 0xe9ecef, 0xf2c14e, 0x22252c, 0x6c7a89, 0x2fb38a];
+ROADS.forEach(r => [0, 1].forEach(axis => {
+  for (let k = 0; k < (Math.random() < .5 ? 1 : 0) + (Math.abs(r) < 20 ? 1 : 0); k++) {
+    const dir = Math.random() < .5 ? 1 : -1;
+    const car = Math.random() < .12 ? makeVehicle(0xf4f6f8, 0xff5c9d, true) : makeVehicle(pick(CAR_COLORS));
+    scene.add(car);
+    // never spawn on top of another car in the same lane
+    let t = rand(-EXT, EXT);
+    while (cars.some(o => o.axis === axis && o.r === r && o.dir === dir && Math.abs(o.t - t) < 8)) t = rand(-EXT, EXT);
+    const speed = rand(3.5, 6.5);
+    cars.push({ car, axis, r, dir, t, speed, cur:speed });
+  }
+}));
+
+// ---------- money flow ----------
+const state = { today:0, atHQ:0, bank:0, ops:0, sav:0, rem:0, spent:0 };
+COMPANIES.forEach(c => { c.today = 0; c.count = 0; c.history = []; });
+let deposits = 0;
+const feedEl = document.getElementById('rows');
+const floats = [];
+function floatLabel(text, worldPos, cls = '') {
+  const el = document.createElement('div'); el.className = 'amt ' + cls; el.textContent = text; labelsEl.appendChild(el);
+  const pos = worldPos.clone(), near = floats.filter(f => f.t < 1.4 && Math.hypot(f.pos.x - pos.x, f.pos.z - pos.z) < 1.5).length;
+  pos.y += near * 1.1;   // stack above a recent pop-up at the same building instead of on top of it
+  floats.push({ el, pos, t:0 });
+}
+function feed(name, amount, note, color = '#f2c14e') {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = `<span>${name}</span><b ${note ? `style="color:${color}"` : ''}>${note || '+' + money(amount)}</b>`;
+  feedEl.prepend(r); while (feedEl.children.length > 4) feedEl.lastChild.remove();
+}
+function payment(c, fixed, note) {
+  const amount = fixed || Math.round(rand(...c.range));
+  c.today += amount; c.count++; c.history.push(amount); if (c.history.length > 24) c.history.shift();
+  state.today += amount;
+  c.entry.flash = 1;
+  floatLabel('+' + money(amount), V(c.lot[0], c.entry.signY + 1.2, c.lot[1]));
+  feed(c.name, amount, note ? note + ' +' + money(amount) : null, '#3ccf7d');
+  checkGoal(c); checkHQ();
+  c.staff.forEach((s, i) => s.userData.jump = 1 + i * 0.15);
+  const runner = person(c.color);
+  const route = routeToHQ(c.lot);
+  runner.position.copy(route[0]);
+  runner.userData.carry.add(cashStack(amount));
+  walk(runner, route.slice(1), amount > 1000 ? 4.2 : 3, () => {
+    state.atHQ += amount; hqEntry.flash = 1;
+    runner.userData.carry.clear();
+    walk(runner, route.slice(0, -1).reverse(), 2.6, () => scene.remove(runner));
+    maybeBankRun();
+  });
+  if (openInfo === c) fillCard(c);
+  refreshList(); c.row.classList.add('flash'); setTimeout(() => c.row.classList.remove('flash'), 1200);
+}
+const ceo = person(0x15171c, { ceo:true });
+const ceoHome = routeToHQ(BANK.lot).at(-1);
+ceo.position.copy(ceoHome); ceo.lookAt(24, 0.24, 0);
+let ceoBusy = false, vaultOpen = 0;
+function maybeBankRun() {
+  if (ceoBusy || state.atHQ < 3000) return;
+  ceoBusy = true;
+  const amount = state.atHQ; state.atHQ = 0;
+  ceo.userData.carry.add(briefcase());
+  feed('CEO taking cash to the bank', 0, money(amount));
+  const route = routeToHQ(BANK.lot).reverse();
+  walk(ceo, route.slice(1), 3, () => {
+    bankEntry.flash = 1; vaultOpen = 1; deposits++;
+    state.bank += amount; state.ops += amount * .30; state.sav += amount * .25; state.rem += amount * .45;
+    floatLabel('Deposited ' + money(amount), V(BANK.lot[0], 6.4, BANK.lot[1]), 'bank');
+    ceo.userData.carry.clear();
+    walk(ceo, route.slice(0, -1).reverse(), 3, () => { ceoBusy = false; ceo.lookAt(24, 0.24, 0); maybeBankRun(); });
+  });
+}
+function scheduleNext() { setTimeout(() => { payment(pick(COMPANIES)); scheduleNext(); }, rand(1300, 3400)); }
+setTimeout(() => payment(COMPANIES[2]), 600);
+scheduleNext();
+
+// ---------- UI ----------
+const listEl = document.getElementById('list');
+let rowHover = null;
+const NO_HOVER = matchMedia('(hover: none)').matches;
+COMPANIES.forEach(c => {
+  const b = document.createElement('button'); b.className = 'co';
+  b.innerHTML = `<i style="background:${hex(c.color)}"></i><span>${c.name}</span><b>$0</b>`;
+  b.onclick = () => openCard(c.entry); listEl.appendChild(b); c.row = b;
+  b.onmouseenter = () => { rowHover = c.entry; }; b.onmouseleave = () => { if (rowHover === c.entry) rowHover = null; };
+});
+function refreshList() {
+  COMPANIES.forEach(c => { c.row.querySelector('b').textContent = money(c.today); c.row.classList.toggle('on', openInfo === c); });
+}
+const $ = id => document.getElementById(id);
+let shownToday = 0;
+function updateBar() {
+  shownToday += (state.today - shownToday) * 0.12;
+  if (Math.abs(state.today - shownToday) < 0.5) shownToday = state.today;
+  $('tToday').textContent = money(shownToday);
+  $('tHQ').textContent = money(state.atHQ);
+  $('tBank').textContent = money(state.bank);
+  $('sOps').textContent = money(state.ops); $('sSav').textContent = money(state.sav); $('sRem').textContent = money(state.rem);
+  const max = Math.max(1, state.ops, state.sav, state.rem);
+  $('fOps').style.width = (state.ops / max * 100) + '%'; $('fSav').style.width = (state.sav / max * 100) + '%'; $('fRem').style.width = (state.rem / max * 100) + '%';
+}
+let openInfo = null;
+function fillCard(info) {
+  $('cName').textContent = info.name; $('cSub').textContent = info.sub;
+  let today, count, hist, acts, countLabel = 'Payments';
+  if (info.id === 'hq') {
+    today = state.today; count = COMPANIES.reduce((a, c) => a + c.count, 0);
+    hist = COMPANIES.map(c => c.today); acts = COMPANIES.map(c => `${c.name}: ${money(c.today)}`);
+  } else if (info.id === 'bank') {
+    today = state.bank; count = deposits; countLabel = 'Deposits'; hist = [state.ops, state.sav, state.rem];
+    acts = [`Operations (30%): ${money(state.ops)}`, `Savings (25%): ${money(state.sav)}`, `Remaining (45%): ${money(state.rem)}`];
+  } else { today = info.today; count = info.count; hist = info.history; acts = info.acts; }
+  $('kToday').textContent = money(today); $('kCount').textContent = count; $('kCountL').textContent = countLabel;
+  $('kAvg').textContent = count ? money(today / count) : '$0';
+  // wider numbers: week / month / year, customers, pending, overdue, expenses, net
+  let rows, goal = '';
+  if (info.id === 'bank') {
+    rows = [['Deposited today', money(state.bank)], ['Paid out today', money(state.spent)], ['Operations left', money(state.ops)], ['Savings', money(state.sav)]];
+  } else {
+    const list = info.id === 'hq' ? COMPANIES : [info], s = f => list.reduce((a, c) => a + f(c), 0);
+    const month = s(c => c.base.month + c.today), exp = s(c => c.base.expMonth + c.expToday), late = list.filter(c => c.overdue);
+    rows = [['This week', money(s(c => c.base.week + c.today))], ['This month', money(month)],
+      ['Year to date', money(s(c => c.base.ytd + c.today))], ['Active customers', s(c => c.base.customers + c.count).toLocaleString('en-US')],
+      ['Pending', `${s(c => c.pending)} · ${money(s(c => c.pendingAmt))}`], ['Overdue', late.length ? money(s(c => c.overdue)) : 'None', late.length ? 'bad' : ''],
+      ['Expenses (month)', money(exp)], ['Net (month)', money(month - exp)]];
+    if (info.id !== 'hq') {
+      const pct = Math.min(100, month / info.goal * 100);
+      goal = `<div class="goal"><span>${info.goalHit ? 'Next milestone' : 'Monthly goal'}</span><span><b>${money(month)}</b> of ${money(info.goal)}</span></div><div class="gtrack"><div class="gfill" style="width:${pct}%"></div></div>`;
+    }
+  }
+  $('cStats').innerHTML = rows.map(([k, v, cls]) => `<div><span>${k}</span><b class="${cls || ''}">${v}</b></div>`).join('');
+  $('cGoal').innerHTML = goal;
+  $('cListT').textContent = info.id === 'hq' ? 'By company' : info.id === 'bank' ? 'How deposits are split' : 'Going on here';
+  $('cList').innerHTML = acts.map(a => `<li>${a}</li>`).join('');
+  const svg = $('spark'), max = Math.max(1, ...hist), n = hist.length;
+  if (info.id === 'hq' || info.id === 'bank') {
+    const w = 300 / Math.max(1, n), cols = info.id === 'bank' ? ['#19c6b4', '#8b6cff', '#f2c14e'] : COMPANIES.map(c => hex(c.color));
+    svg.innerHTML = hist.map((v, i) => `<rect x="${i*w+3}" y="${54 - v/max*50}" width="${w-6}" height="${v/max*50}" rx="3" fill="${cols[i]}"/>`).join('');
+  } else {
+    const pts = hist.map((v, i) => `${n < 2 ? 0 : i/(n-1)*300},${52 - v/max*48}`).join(' ');
+    svg.innerHTML = n > 1 ? `<polyline points="${pts}" fill="none" stroke="#2bd9e6" stroke-width="2.5" style="filter:drop-shadow(0 0 4px #2bd9e6aa)" stroke-linejoin="round"/>` : `<text x="0" y="32" fill="#8b93a1" font-size="13">Chart fills in as payments come in</text>`;
+  }
+}
+function openCard(entry) {
+  openInfo = ['hq', 'bank'].includes(entry.info.id) ? entry.info : COMPANIES.find(c => c.id === entry.info.id);
+  fillCard(openInfo); $('card').classList.add('open'); refreshList(); shiftTarget = 35;
+  const p = entry.obj.position, h = entry.signY * 0.45;
+  // keep the user's rotation, but look down steeply so nearby towers never block the view
+  const dir = camera.position.clone().sub(controls.target), az = Math.atan2(dir.x, dir.z), pol = 0.62;
+  const off = new THREE.Vector3(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)).multiplyScalar(entry.info.id === 'hq' ? 46 : 32);
+  fly(new THREE.Vector3(p.x, h, p.z), new THREE.Vector3(p.x, h, p.z).add(off));
+}
+function closeCard() { $('card').classList.remove('open'); openInfo = null; shiftTarget = -150; refreshList(); fly(HOME.target.clone(), HOME.pos.clone()); }
+$('closeCard').onclick = closeCard;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+let flight = null;
+function fly(target, pos) { flight = { t:0, fromT:controls.target.clone(), fromP:camera.position.clone(), toT:target, toP:pos }; }
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let hovered = null, downAt = null;
+function pickAt(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(clickables.map(c => c.obj), true).find(h => h.object.type !== 'Sprite' || true);
+  if (!hit) return null;
+  let o = hit.object; while (o && !clickables.find(c => c.obj === o)) o = o.parent;
+  return clickables.find(c => c.obj === o) || null;
+}
+canvas.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse') return; const h = pickAt(ev); if (h !== hovered) { hovered = h; canvas.style.cursor = h ? 'pointer' : ''; } });
+canvas.addEventListener('pointerdown', ev => { downAt = [ev.clientX, ev.clientY]; });
+canvas.addEventListener('pointerup', ev => {
+  if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 6) return;
+  const h = pickAt(ev); if (h) openCard(h);
+});
+
+// ---------- day / night ----------
+const DAY_BG = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 512; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#7fb2e5'); gr.addColorStop(1, '#dcebf5'); g.fillStyle = gr; g.fillRect(0, 0, 2, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const emissives = [], floods = [], additive = [];
+scene.traverse(o => {
+  if (o.isPointLight) floods.push([o, o.intensity]);
+  const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+  ms.forEach(m => {
+    if (m.emissiveIntensity !== undefined && m.emissive && m.emissive.getHex() && !emissives.some(e => e[0] === m)) emissives.push([m, m.emissiveIntensity]);
+    if (m.blending === THREE.AdditiveBlending && m !== undefined && !additive.some(e => e[0] === m) && !clickables.some(c => c.glow.material === m)) additive.push([m, m.opacity]);
+  });
+});
+let dayMix = 0, dayTarget = 0;
+const C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+function applyDay(k) {
+  scene.background = k > 0.5 ? DAY_BG : window.NIGHT_BG;
+  scene.fog.color.copy(C(0x161a30, 0xcfe1ee, k)); scene.fog.near = 75 + k * 70; scene.fog.far = 150 + k * 110;
+  hemi.color.copy(C(0x7088c8, 0xeaf2ff, k)); hemi.groundColor.copy(C(0x141a26, 0x6b7563, k)); hemi.intensity = 1.35 + k * 0.6;
+  moon.color.copy(C(0xb4c6ff, 0xfff1dc, k)); moon.intensity = 1.25 + k * 1.9; moon.position.set(-30 + k * 10, 50, 20 + k * 10);
+  rim.intensity = 0.7 * (1 - k); fill.intensity = 0.35 + k * 0.3;
+  scene.environmentIntensity = 0.22 + k * 0.5;
+  bloom.strength = 0.5 - k * 0.38;
+  emissives.forEach(([m, base]) => m.emissiveIntensity = base * (1 - k * 0.8));
+  floods.forEach(([l, base]) => l.intensity = base * (1 - k));
+  additive.forEach(([m, base]) => m.opacity = base * (1 - k));
+  document.getElementById('dn').textContent = dayTarget ? 'Switch to night' : 'Switch to day';
+}
+document.getElementById('dn').onclick = () => { dayTarget = dayTarget ? 0 : 1; };
+applyDay(0);
+
+// ---------- month figures, goals, overdue payments, expenses, HQ growth ----------
+const now = new Date(), dom = now.getDate(), doy = Math.round((now - new Date(now.getFullYear(), 0, 0)) / 864e5), dow = (now.getDay() + 6) % 7;
+const nice = x => { const p = 10 ** Math.max(1, Math.floor(Math.log10(x)) - 1); return Math.ceil(x / p) * p; };
+COMPANIES.forEach(c => {
+  const avg = (c.range[0] + c.range[1]) / 2, daily = avg * rand(9, 14);
+  c.avg = avg;
+  c.base = { week:daily * dow * rand(.85, 1.15), month:daily * (dom - 1) * rand(.9, 1.1), ytd:daily * (doy - 1) * rand(.8, 1), customers:Math.round(rand(40, 400)) };
+  c.base.expMonth = c.base.month * rand(.32, .5);
+  c.expToday = 0; c.overdue = 0; c.pending = Math.floor(rand(1, 5)); c.pendingAmt = Math.round(c.pending * avg);
+  c.goal = nice(c.base.month + avg * rand(3, 6)); c.goalHit = false;
+});
+
+// fireworks
+const sparks = [];
+function fireworks(x, z, y0, color, bursts = 3) {
+  for (let b = 0; b < bursts; b++) setTimeout(() => {
+    const n = 80, pos = new Float32Array(n * 3), vel = [];
+    const cx = x + rand(-2, 2), cy = y0 + rand(3, 6), cz = z + rand(-2, 2);
+    for (let i = 0; i < n; i++) { pos.set([cx, cy, cz], i * 3); vel.push(new THREE.Vector3().randomDirection().multiplyScalar(rand(3, 5.5))); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color:pick([color, 0xf2c14e, 0xffffff, 0x2fd27a]), size:0.5, map:SOFT, transparent:true,
+      depthWrite:false, blending:THREE.AdditiveBlending, fog:false, toneMapped:false });
+    const pts = new THREE.Points(geo, m); scene.add(pts); sparks.push({ pts, vel, t:0 });
+  }, b * 380);
+}
+function checkGoal(c) {
+  if (c.base.month + c.today < c.goal) return;
+  const first = !c.goalHit; c.goalHit = true;
+  fireworks(c.lot[0], c.lot[1], c.entry.signY, c.color, first ? 4 : 2);
+  floatLabel(first ? 'Monthly goal hit' : 'Milestone ' + money(c.goal), V(c.lot[0], c.entry.signY + 2.6, c.lot[1]), 'bank');
+  feed(c.name, 0, first ? 'Goal hit' : 'Milestone');
+  c.staff.forEach((s, i) => s.userData.jump = 1.6 + i * 0.2);
+  c.goal = nice(c.goal + c.avg * rand(5, 9));
+}
+
+// overdue payments: a red ring and label until the customer pays
+COMPANIES.forEach(c => {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(4.6, 4.75, 64), new THREE.MeshBasicMaterial({ color:0xff3b3b, transparent:true, opacity:0, depthWrite:false, toneMapped:false, side:THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(c.lot[0], 0.33, c.lot[1]); ring.visible = false; scene.add(ring); c.lateRing = ring;
+  const el = document.createElement('div'); el.className = 'amt late'; el.style.display = 'none'; labelsEl.appendChild(el); c.lateEl = el;
+});
+function lateTick(delay) {
+  setTimeout(() => {
+    const c = pick(COMPANIES.filter(x => !x.overdue)), amt = Math.round(rand(...c.range));
+    c.overdue = amt; c.pending++; c.pendingAmt += amt;
+    c.lateRing.visible = true; c.lateEl.textContent = 'Overdue ' + money(amt); c.lateEl.style.display = '';
+    feed(c.name, 0, 'Overdue ' + money(amt), '#ff6b6b');
+    setTimeout(() => {
+      c.overdue = 0; c.pending--; c.pendingAmt -= amt; c.lateRing.visible = false; c.lateEl.style.display = 'none';
+      payment(c, amt, 'Late payment');
+    }, rand(12000, 18000));
+    lateTick(rand(15000, 24000));
+  }, delay);
+}
+lateTick(7000);
+
+// expenses: cash leaves the bank's operations share and flies to the company that spent it
+const flyers = [], EXPENSES = ['Payroll', 'Rent', 'Software', 'Fuel', 'Supplies', 'Insurance'];
+function flyCash(from, to, amount) { const g = cashStack(amount); g.position.copy(from); scene.add(g); flyers.push({ g, from:from.clone(), to:to.clone(), t:0 }); }
+function expenseTick(delay) {
+  setTimeout(() => {
+    if (state.ops > 300) {
+      const c = pick(COMPANIES), amt = Math.round(Math.min(state.ops * rand(.2, .4), rand(250, 2400)));
+      state.ops -= amt; state.spent += amt; c.expToday += amt;
+      flyCash(new THREE.Vector3(BANK.lot[0], 3.4, BANK.lot[1]), new THREE.Vector3(c.lot[0], 1.2, c.lot[1]), amt);
+      floatLabel('-' + money(amt), V(BANK.lot[0], 5.6, BANK.lot[1]), 'out');
+      feed(`${pick(EXPENSES)}: ${c.name}`, 0, '-' + money(amt), '#ff8a8a');
+      bankEntry.flash = 0.6; vaultOpen = 1;
+    }
+    expenseTick(rand(9000, 15000));
+  }, delay);
+}
+expenseTick(16000);
+
+// HQ adds a floor at revenue milestones
+const HQ_LEVELS = [12000, 30000, 60000, 100000];
+const hqWinMat = twWin.children[0].material;
+let hqLevel = 0, hqGrow = null;
+function checkHQ() {
+  if (hqLevel >= HQ_LEVELS.length || state.today < HQ_LEVELS[hqLevel]) return;
+  if (hqGrow) { hqGrow.lvl.scale.y = 1; hqTop.position.y = hqGrow.from + 2; hqEntry.sign.position.y = hqGrow.signFrom + 2; }
+  const y = 12 + hqLevel * 2; hqLevel++;
+  const lvl = new THREE.Group(); lvl.position.y = y; lvl.scale.y = 0.001; hq.add(lvl);
+  const body = box(3.6, 2, 3.6, 0x24324a, 0.2, { metalness:.4, roughness:.25 }); body.position.y = 1; body.rotation.y = Math.PI / 4; lvl.add(body);
+  const wg = new THREE.Group(); wg.rotation.y = Math.PI / 4; lvl.add(wg);
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.24), hqWinMat); w.position.set(-1.5 + k * 0.6, 0.27 + r * 0.5, 1.82); wg.add(w);
+    const w2 = w.clone(); w2.rotation.y = Math.PI / 2; w2.position.set(1.82, w.position.y, -1.5 + k * 0.6); wg.add(w2);
+  }
+  const band = box(3.7, 0.14, 3.7, 0, 0.04, hqBandMat); band.position.y = 1.95; band.rotation.y = Math.PI / 4; lvl.add(band);
+  hqGrow = { lvl, t:0, from:hqTop.position.y, signFrom:hqEntry.sign.position.y };
+  fireworks(0, 0, y + 4, 0xf2c14e, 4);
+  floatLabel('HQ adds a floor', V(0, y + 6, 0), 'bank');
+  feed('Revenue Holdings HQ', 0, 'New floor');
+}
+
+// ---------- loop ----------
+// sidebar only: centre the city right of it (-150px); panel open too: centre between sidebar and panel (+35px)
+let shiftX = -150, shiftTarget = -150;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2);
+  tiltH.uniforms.h.value = 1.4 / w; tiltV.uniforms.v.value = 1.4 / h;
+  camera.aspect = w / h; camera.fov = w < 760 ? 50 : 30;
+  HOME = w < 760 ? HOME_PHONE : HOME_DESK;
+  if (w >= 760) camera.setViewOffset(w, h, shiftX, 0, w, h); else camera.clearViewOffset();   // keep the city clear of the sidebar (and the panel when open)
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock(), tmp = new THREE.Vector3();
+let screenTimer = 0, lastShown = -1;
+function project(v) { tmp.copy(v).project(camera); return [(tmp.x + 1) / 2 * innerWidth, (1 - tmp.y) / 2 * innerHeight, tmp.z]; }
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (flight) {
+    flight.t = Math.min(1, flight.t + dt / 1.1);
+    const k = flight.t < .5 ? 4 * flight.t ** 3 : 1 - (-2 * flight.t + 2) ** 3 / 2;
+    controls.target.lerpVectors(flight.fromT, flight.toT, k); camera.position.lerpVectors(flight.fromP, flight.toP, k);
+    if (flight.t >= 1) flight = null;
+  }
+  controls.update();
+  if (innerWidth >= 760 && Math.abs(shiftX - shiftTarget) > 0.5) {
+    shiftX += (shiftTarget - shiftX) * Math.min(1, dt * 4);
+    camera.setViewOffset(innerWidth, innerHeight, shiftX, 0, innerWidth, innerHeight); camera.updateProjectionMatrix();
+  }
+  if (dayMix !== dayTarget) { dayMix += Math.sign(dayTarget - dayMix) * dt / 1.2; dayMix = THREE.MathUtils.clamp(dayMix, 0, 1); if (Math.abs(dayMix - dayTarget) < 0.01) dayMix = dayTarget; applyDay(dayMix); }
+
+  for (let i = walkers.length - 1; i >= 0; i--) {
+    const w = walkers[i], target = w.pts[w.i], p = w.p;
+    tmp.subVectors(target, p.position); tmp.y = 0; const d = tmp.length();
+    if (d < 0.05) { w.i++; if (w.i >= w.pts.length) { walkers.splice(i, 1); w.onArrive?.(); } continue; }
+    p.position.addScaledVector(tmp.normalize(), Math.min(d, w.speed * dt));
+    p.rotation.y = Math.atan2(tmp.x, tmp.z);
+    const u = p.userData; u.phase += dt * w.speed * 5.5;
+    u.legL.rotation.x = Math.sin(u.phase) * 0.6; u.legR.rotation.x = -Math.sin(u.phase) * 0.6;
+    p.position.y = 0.24 + Math.abs(Math.sin(u.phase)) * 0.05;
+  }
+  COMPANIES.forEach(c => c.staff.forEach(s => {
+    const u = s.userData;
+    if (u.jump > 0) { u.jump -= dt * 1.4; s.position.y = 0.24 + Math.max(0, Math.sin(Math.min(1, 1 - u.jump) * Math.PI * 3)) * 0.45; }
+    else { s.position.y = 0.24; u.body.scale.y = 1 + Math.sin(t * 2 + u.phase) * 0.02; }
+  }));
+  cars.forEach(c => {
+    // simple traffic rules: keep a gap to the car ahead, and wait at the crosswalk while cross traffic is in the junction
+    let go = true;
+    for (const o of cars) {
+      if (o === c) continue;
+      if (o.axis === c.axis) { if (o.r === c.r && o.dir === c.dir) { const gap = (o.t - c.t) * c.dir; if (gap > 0 && gap < 2.4) go = false; } }
+      else { const ahead = (o.r - c.t) * c.dir; if (ahead > 2.3 && ahead < 3.4 && Math.abs(o.t - c.r) < 2.2) go = false; }
+      if (!go) break;
+    }
+    c.cur += ((go ? c.speed : 0) - c.cur) * Math.min(1, dt * (go ? 2 : 8));
+    c.t += c.dir * c.cur * dt; if (c.t > EXT + 4) c.t = -EXT - 4; if (c.t < -EXT - 4) c.t = EXT + 4;
+    const lane = c.dir * 0.5;
+    if (c.axis === 0) { c.car.position.set(c.t, 0.02, c.r + lane); c.car.rotation.y = c.dir > 0 ? 0 : Math.PI; }
+    else { c.car.position.set(c.r - lane, 0.02, c.t); c.car.rotation.y = c.dir > 0 ? -Math.PI/2 : Math.PI/2; }
+  });
+  const ai = COMPANIES.find(c => c.id === 'ai'); ai.spin.rotation.z = t * 0.8;
+  const cd = COMPANIES.find(c => c.id === 'cd'); cd.blink.visible = Math.sin(t * 5) > 0;
+  beacon.visible = Math.sin(t * 3) > -0.2;
+  blinkers.forEach((b, i) => b.visible = Math.sin(t * 2.2 + i) > 0.3);
+  if (vaultOpen > 0) { vaultOpen = Math.max(0, vaultOpen - dt * 0.5); vault.rotation.y = Math.sin((1 - vaultOpen) * Math.PI) * 1.6; }
+
+  clickables.forEach(e => {
+    e.flash = Math.max(0, e.flash - dt * 0.7);
+    e.hover += ((hovered === e ? 1 : 0) - e.hover) * Math.min(1, dt * 10);
+    const pulse = 0.55 + 0.45 * Math.sin(t * 4);
+    e.glow.material.opacity = Math.max(e.flash, e.hover * (0.45 + 0.35 * pulse));
+    e.glow.material.color.setHex(e.flash > 0.05 ? 0x2fd27a : 0xf2c14e);
+    // name signs only show on hover (building or its sidebar row) or for the open building; always on for touch screens
+    const show = NO_HOVER || hovered === e || rowHover === e || (openInfo && openInfo.entry === e);
+    e.signA = (e.signA ?? 0) + ((show ? 1 : 0) - (e.signA ?? 0)) * Math.min(1, dt * 9);
+    e.sign.material.opacity = e.signA; e.sign.visible = e.signA > 0.02;
+    if (rowHover === e) e.hover = Math.max(e.hover, 0.8);
+  });
+  if (hqGrow) {
+    hqGrow.t = Math.min(1, hqGrow.t + dt / 1.6); const k = 1 - (1 - hqGrow.t) ** 3;
+    hqGrow.lvl.scale.y = Math.max(0.001, k); hqTop.position.y = hqGrow.from + 2 * k;
+    hqEntry.sign.position.y = hqGrow.signFrom + 2 * k; hqEntry.signY = hqEntry.sign.position.y;
+    if (hqGrow.t >= 1) hqGrow = null;
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i], a = s.pts.geometry.attributes.position; s.t += dt;
+    s.vel.forEach((v, j) => { v.y -= 3.2 * dt; v.multiplyScalar(1 - dt * 1.1); a.array[j*3] += v.x * dt; a.array[j*3+1] += v.y * dt; a.array[j*3+2] += v.z * dt; });
+    a.needsUpdate = true; s.pts.material.opacity = Math.max(0, 1 - (s.t / 1.9) ** 2);
+    if (s.t > 1.9) { scene.remove(s.pts); s.pts.geometry.dispose(); s.pts.material.dispose(); sparks.splice(i, 1); }
+  }
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]; f.t = Math.min(1, f.t + dt / 1.8);
+    f.g.position.lerpVectors(f.from, f.to, f.t); f.g.position.y += Math.sin(f.t * Math.PI) * 7; f.g.rotation.y += dt * 4;
+    if (f.t >= 1) { scene.remove(f.g); flyers.splice(i, 1); }
+  }
+  COMPANIES.forEach(c => {
+    if (!c.overdue) return;
+    c.lateRing.material.opacity = 0.22 + 0.16 * Math.sin(t * 4);
+    const [x, y, z] = project(tmp.set(c.lot[0], c.entry.signY, c.lot[1]));   // tucked under the sign so payment pop-ups above never cover it
+    c.lateEl.style.left = x + 'px'; c.lateEl.style.top = y + 'px'; c.lateEl.style.visibility = z < 1 ? '' : 'hidden';
+  });
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt; f.pos.y += dt * 0.9;
+    const [x, y] = project(f.pos); f.el.style.left = x + 'px'; f.el.style.top = y + 'px';
+    f.el.style.opacity = f.t > 1.8 ? Math.max(0, 1 - (f.t - 1.8) / 0.6) : 1;
+    if (f.t > 2.4) { f.el.remove(); floats.splice(i, 1); }
+  }
+  updateBar();
+  screenTimer += dt;
+  if (screenTimer > 0.1) { screenTimer = 0; const v = Math.round(shownToday), fl = hqEntry.flash > 0.5; if (v !== lastShown || fl) { drawScreen(v, fl); lastShown = v; } }
+  if (openInfo && Math.floor(t * 4) !== Math.floor((t - dt) * 4)) fillCard(openInfo);
+  composer.render();
+});
+</script>
+</body>
+</html>
