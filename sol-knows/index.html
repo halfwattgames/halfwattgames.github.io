@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sol Knows: a boardwalk fortune machine</title>
+<meta name="description" content="Drop in a sand dollar and a sleepy sun tells your beach fortune. A concept by Halfwatt Studios.">
+<meta property="og:title" content="Sol Knows: a boardwalk fortune machine">
+<meta property="og:description" content="Drop in a sand dollar and a sleepy sun tells your beach fortune.">
+<meta property="og:image" content="https://halfwattgames.github.io/sol-knows/og.jpg">
+<meta name="theme-color" content="#8fd0e8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23e8553f'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ffc02e'/%3E%3Cpath d='M8 14h7v3a3 3 0 0 1-7 0zm9 0h7v3a3 3 0 0 1-7 0z' fill='%230f4456'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@600;700&family=Shrikhand&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+  :root { --ink:#0f4456; --coral:#e8553f; --coral-d:#a93320; --cream:#fff1d6; --sun:#ffc02e; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:linear-gradient(#4da9d8, #a8dbe8 55%, #ffe1b5); font-family:"Zilla Slab", Georgia, serif; color:var(--ink); overscroll-behavior:none; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; opacity:0; transition:opacity .9s; outline:none; }
+  .ready #c { opacity:1; }
+  #wait { position:fixed; inset:0; display:grid; place-items:center; font:400 34px Shrikhand, serif; color:var(--cream); text-shadow:0 3px 0 rgba(15,68,86,.35); transition:opacity .5s; pointer-events:none; text-align:center; padding:24px; }
+  .ready #wait { opacity:0; }
+
+  button { font:700 17px/1 "Josefin Sans", sans-serif; letter-spacing:.03em; cursor:pointer; border:0; color:var(--ink); }
+  button:focus-visible { outline:3px solid var(--sun); outline-offset:3px; }
+  .key { background:var(--coral); color:#fff8ea; padding:18px 26px 14px; border-radius:9px; box-shadow:0 5px 0 var(--coral-d), 0 12px 22px rgba(20,40,60,.28); transition:transform .08s, box-shadow .08s; }
+  .key:hover { background:#f0634c; }
+  .key:active { transform:translateY(4px); box-shadow:0 1px 0 var(--coral-d), 0 4px 10px rgba(20,40,60,.3); }
+  .key.pale { background:var(--cream); color:var(--ink); box-shadow:0 5px 0 #c9a469, 0 12px 22px rgba(20,40,60,.25); }
+  .key.pale:hover { background:#fff8e8; }
+  .key.pale:active { box-shadow:0 1px 0 #c9a469; }
+
+  #foot { position:fixed; left:0; right:0; bottom:calc(26px + env(safe-area-inset-bottom)); display:flex; justify-content:center; pointer-events:none; }
+  #go { pointer-events:auto; font-size:19px; transition:transform .35s cubic-bezier(.3,1.4,.5,1), opacity .25s, background .15s; }
+  #go.off { opacity:0; transform:translateY(40px); pointer-events:none; }
+  #by { position:fixed; left:22px; bottom:calc(24px + env(safe-area-inset-bottom)); margin:0; font-size:16px; line-height:1.3; color:#fffaf0; text-shadow:0 1px 3px rgba(10,30,45,.75); max-width:230px; }
+  #mute { position:fixed; right:18px; top:calc(16px + env(safe-area-inset-top)); background:rgba(15,68,86,.82); color:var(--cream); padding:13px 15px 10px; border-radius:7px; font-size:15px; }
+
+  #say { position:fixed; left:0; top:0; max-width:min(330px, calc(100vw - 28px)); background:#fffaf0; border:3px solid var(--ink); border-radius:16px; padding:13px 18px 14px; font-weight:600; font-size:21px; line-height:1.24; pointer-events:none; opacity:0; transition:opacity .18s; will-change:transform; }
+  #say.in { opacity:1; }
+  #say::after { content:""; position:absolute; left:var(--tail, 40px); bottom:-15px; width:20px; height:20px; background:inherit; border:solid var(--ink); border-width:0 3px 3px 0; transform:skewX(28deg) rotate(38deg); }
+  #sayText { min-height:1.24em; display:block; }
+
+  #sheet { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:16px; pointer-events:none; }
+  #sheet[hidden] { display:none; }
+  #face { height:min(66vh, 640px); aspect-ratio:1000/1400; transform:translate(var(--x), var(--y)) scale(.12) rotate(-9deg); opacity:.2; transition:transform .62s cubic-bezier(.2,1.15,.4,1), opacity .2s; filter:drop-shadow(0 22px 30px rgba(12,30,45,.42)); pointer-events:auto; }
+  #face canvas { width:100%; height:100%; display:block; border-radius:6px; }
+  #sheet.in #face { transform:rotate(-1.6deg); opacity:1; }
+  #acts { display:flex; gap:14px; opacity:0; transform:translateY(16px); transition:.3s .35s; }
+  #sheet.in #acts { opacity:1; transform:none; pointer-events:auto; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @media (min-aspect-ratio:5/4) { #sheet { left:0; right:auto; width:62vw; } #foot.side { justify-content:flex-end; padding-right:14vw; } }
+  @media (max-width:640px) { #by { left:0; right:0; bottom:calc(9px + env(safe-area-inset-bottom)); max-width:none; text-align:center; font-size:14px; } #foot { bottom:calc(46px + env(safe-area-inset-bottom)); } #say { font-size:19px; } #face { height:min(60vh, 128vw); } .key { padding:17px 20px 13px; } }
+  @media (max-height:480px) { #face { height:62vh; } #sheet { gap:12px; } #by { display:none; } }
+  @media (prefers-reduced-motion: reduce) { #face, #acts, #go { transition-duration:.01s; transition-delay:0s; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A vintage beach fortune machine with a sleepy cartoon sun inside. Use the button below to get a fortune."></canvas>
+<div id="wait">Waking him up&hellip;</div>
+<div id="say" aria-hidden="true"><span id="sayText"></span></div>
+<div id="sheet" hidden>
+  <div id="face"></div>
+  <div id="acts"><button class="key pale" id="back">Put it down</button><button class="key" id="keep">Save the card</button></div>
+</div>
+<div id="foot"><button class="key off" id="go">Drop in a sand dollar</button></div>
+<p id="by">Concept by Halfwatt Studios</p>
+<button id="mute" aria-pressed="false">Sound on</button>
+<div id="live" class="sr" aria-live="polite"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
