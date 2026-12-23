@@ -71,6 +71,7 @@ async function load() {
   inside = new THREE.SpotLight('#ffd39a', 5, 2.2, 1.02, .85, 1.3); inside.position.set(0, 1.715, .17); inside.target.position.set(0, 1, .02); inside.castShadow = true; inside.shadow.mapSize.set(1024, 1024); inside.shadow.bias = -.0006; inside.shadow.normalBias = .012; inside.shadow.camera.near = .05; scene.add(inside, inside.target);
   card3 = new THREE.Mesh(new THREE.PlaneGeometry(.196, .2744, 1, 12), new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })); card3.castShadow = true; card3.visible = false; scene.add(card3);
   await letters().catch(() => {}); resize(); renderer.compile(scene, camera);
+  makeCard(FORTUNES[0]); card3.visible = true; composer.render(); card3.visible = false; currentCard = null;   // draw a card once now, so printing the first one doesn't hitch
 }
 
 // ---------- camera ----------
@@ -153,7 +154,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && S.card) closeCard()
 const head = V(); let last = performance.now(), slow = 0;
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.1, (now - last) / 1000); last = now; step(raw * SPEED); composer.render();
-  if (document.visibilityState === 'visible' && S.mode === 'ready') { slow = lerp(slow, raw, .02); if (slow > .034 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - .25)); resize(); slow = .02; } }
+  if (document.visibilityState === 'visible' && S.mode === 'ready') { slow = lerp(slow, raw, .02); if (slow > .034) { slow = .02; if (renderer.getPixelRatio() > .8) { renderer.setPixelRatio(Math.max(.8, renderer.getPixelRatio() - .25)); resize(); } else bloom.enabled = false; } }   // struggling? lower the sharpness, then drop the glow
 }
 function step(dt) {
   T += dt; for (const w of [...tweens]) { w.t += dt; const k = Math.min(1, w.t / w.sec); w.fn(w.e(k), k); if (k >= 1) { tweens.delete(w); w.done(); } }

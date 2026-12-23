@@ -7,22 +7,30 @@ const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 class Sleeve {
   constructor(parent, mat, cuffMat) {
-    this.n = 15; this.m = 18; const g = this.g = new THREE.BufferGeometry(), c = (this.n + 1) * (this.m + 1), ix = [], uv = [];
+    this.n = 22; this.m = 18; const g = this.g = new THREE.BufferGeometry(), c = (this.n + 1) * (this.m + 1), ix = [], uv = [];
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage));
     for (let i = 0; i <= this.n; i++) for (let j = 0; j <= this.m; j++) { uv.push(j / this.m, i / this.n); if (i < this.n && j < this.m) { const k = i * (this.m + 1) + j; ix.push(k, k + 1, k + this.m + 1, k + 1, k + this.m + 2, k + this.m + 1); } }
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); this.mesh = new THREE.Mesh(g, mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; parent.add(this.mesh);
     this.cuff = new THREE.Mesh(new THREE.TorusGeometry(.0335, .0125, 14, 32), cuffMat); this.cuff.scale.z = 1.35; this.cuff.castShadow = true; this.hole = new THREE.Mesh(new THREE.CircleGeometry(.034, 28), new THREE.MeshStandardMaterial({ color: '#2b4a5e', roughness: 1, side: THREE.DoubleSide })); parent.add(this.cuff, this.hole);
-    this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.c = new THREE.Vector3(); this.t = new THREE.Vector3(); this.p = new THREE.Vector3(); this.u = new THREE.Vector3(); this.s = new THREE.Vector3(); this.q = new THREE.Quaternion();
+    this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.c = new THREE.Vector3(); this.e = new THREE.Vector3(); this.t = new THREE.Vector3(); this.p = new THREE.Vector3(); this.u = new THREE.Vector3(); this.s = new THREE.Vector3(); this.q = new THREE.Quaternion();
   }
-  update(from, to, side) {
-    const { a, b, c, t, p, u, s } = this; a.copy(from); c.copy(to); b.copy(a).lerp(c, .45); b.x += side * .062; b.y -= .05; b.z -= .012; const P = this.g.attributes.position, N = this.g.attributes.normal; let k = 0;
+  update(from, to, dir, side) {   // from the shoulder, out over the elbow, straight into the wrist
+    const { a, b, c, e, t, p, u, s } = this; a.copy(from); a.x *= .42; a.y -= .012; c.copy(to); b.copy(from); b.x += side * .085; b.y -= .035; b.z += .02; e.copy(c).addScaledVector(dir, -.085); e.x += side * .012; const P = this.g.attributes.position, N = this.g.attributes.normal; let k = 0;
     for (let i = 0; i <= this.n; i++) {
-      const w = i / this.n, v = 1 - w; p.set(0, 0, 0).addScaledVector(a, v * v).addScaledVector(b, 2 * v * w).addScaledVector(c, w * w); t.set(0, 0, 0).addScaledVector(a, -2 * v).addScaledVector(b, 2 * (v - w)).addScaledVector(c, 2 * w).normalize();
-      s.set(0, 1, 0).cross(t); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); u.copy(t).cross(s).normalize(); const r = lerp(.054, .037, w) + .004 * Math.sin(w * 9);
+      const w = i / this.n, v = 1 - w; p.set(0, 0, 0).addScaledVector(a, v * v * v).addScaledVector(b, 3 * v * v * w).addScaledVector(e, 3 * v * w * w).addScaledVector(c, w * w * w); t.set(0, 0, 0).addScaledVector(a, -v * v).addScaledVector(b, v * v - 2 * v * w).addScaledVector(e, 2 * v * w - w * w).addScaledVector(c, w * w).normalize();
+      s.set(0, 1, 0).cross(t); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); u.copy(t).cross(s).normalize(); const cap = Math.min(1, w / .2), r = (lerp(.056, .036, w) + .003 * Math.sin(w * 9)) * Math.sqrt(1 - (1 - cap) ** 2);
       for (let j = 0; j <= this.m; j++) { const h = j / this.m * Math.PI * 2, x = Math.cos(h), y = Math.sin(h); N.setXYZ(k, s.x * x + u.x * y, s.y * x + u.y * y, s.z * x + u.z * y); P.setXYZ(k, p.x + N.getX(k) * r, p.y + N.getY(k) * r * 1.06, p.z + N.getZ(k) * r); k++; }
     }
     P.needsUpdate = N.needsUpdate = true; this.q.setFromUnitVectors(s.set(0, 0, 1), t); this.cuff.position.copy(c); this.cuff.quaternion.copy(this.q); this.hole.position.copy(c).addScaledVector(t, -.004); this.hole.quaternion.copy(this.q);
   }
+}
+
+// How far from the middle of the ball a hand sits when it just touches. Worked out once per tilt from the real hand shape.
+const BALL = .0985 / 1.24, PALM = .05, REST = { el: .5, az: .3, tilt: .3 };
+function reach(hand) {
+  const g = []; hand.traverse(o => { if (o.isMesh) g.push(o); }); const P = g[0].geometry.attributes.position, pts = []; for (let i = 0; i < P.count; i += 3) pts.push([P.getX(i), P.getY(i), P.getZ(i) - PALM]);
+  const at = tilt => { const y = Math.cos(tilt), z = -Math.sin(tilt); let D = 0; for (const p of pts) { const k = p[1] * y + p[2] * z, q = BALL * BALL - (p[0] ** 2 + p[1] ** 2 + p[2] ** 2 - k * k); if (q > 0) D = Math.max(D, Math.sqrt(q) - k); } return D - .002; };
+  const T = Array.from({ length: 13 }, (_, i) => at(i * .05)); return tilt => { const x = clamp(tilt / .05, 0, 11.99), i = Math.floor(x); return lerp(T[i], T[i + 1], x - i); };
 }
 
 export class Sol {
@@ -34,7 +42,9 @@ export class Sol {
       cap(.62, '#0b3d4d', .0002, .3); cap(.55, '#1f9fb5', .0004, .3); cap(.34, '#05090c', .0006, .15); const hi = new THREE.Mesh(new THREE.SphereGeometry(.0062, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' })); hi.position.set(-.012, .0145, r - .003); hi.scale.z = .35; e.add(iris, hi); e.scale.setScalar(1.16); return { e, iris, lid: get('lid_' + n), low: get('lowlid_' + n), brow: get('brow_' + n), b0: get('brow_' + n).position.clone(), side: n === 'L' ? 1 : -1 };
     });
     const stripe = mats.sleeve = new THREE.MeshPhysicalMaterial({ map: robeStripe(4), roughness: .95, sheen: .5, sheenRoughness: .6, side: THREE.DoubleSide });
-    this.arms = ['L', 'R'].map(n => { const hand = get('hand_' + n), sh = get('shoulder_' + n), side = n === 'L' ? 1 : -1; return { hand, h0: hand.position.clone(), sh: sh.position.clone(), side, pos: hand.position.clone(), sleeve: new Sleeve(this.root, stripe, mats.collar), w: new THREE.Vector3() }; });
+    this.arms = ['L', 'R'].map(n => { const hand = get('hand_' + n), sh = get('shoulder_' + n), side = n === 'L' ? 1 : -1; const v = () => new THREE.Vector3(); return { hand, sh: sh.position.clone(), side, off: 0, reach: reach(hand), sleeve: new Sleeve(this.root, stripe, mats.collar), w: v(), d: v(), f: v(), X: v(), Y: v(), Z: v(), M: new THREE.Matrix4() }; });
+    for (const k of [-1, 1]) get('collar_l' + k).visible = false;   // the shawl only showed as slivers under the sleeves
+    this.ballW = get('float').getWorldPosition(new THREE.Vector3()); this.ball = new THREE.Vector3();
     this.want = { awake: 0, shades: 0, look: new THREE.Vector2(), smile: .35, wide: .35, hands: 0, perk: 0, lean: 0, brow: 0 }; this.now = { awake: 0, shades: 0, lx: 0, ly: 0, smile: .3, wide: .3, hands: 0, perk: 0, lean: 0, brow: 0, open: 0, yaw: 0, pitch: 0, roll: 0 };
     this.talk = 0; this.blink = 0; this.nextBlink = 2; this.flinch = 0; this.dart = new THREE.Vector2(); this.nextDart = 1; this.y0 = this.root.position.y;
   }
@@ -53,8 +63,12 @@ export class Sol {
     const s = n.shades; this.glasses.position.set(this.g0.x, this.g0.y + (1 - s) * .098, this.g0.z - (1 - s) * .026); this.glasses.rotation.x = -(1 - s) * .56;   // 1 = on the nose, 0 = pushed up
     for (const r of this.rays) { r.v += (-r.o.userData.d || 0) * 0; const target = Math.sin(t * 1.4 + r.k) * .035 * a + Math.sin(t * 19 + r.k * 3) * .02 * n.perk; r.p = r.p ?? 0; r.v += ((target - r.p) * 130 - r.v * 9) * dt; r.p += r.v * dt; r.o.rotation.z = r.z + r.p; r.s = ease(r.s, lerp(.93, 1, a) + n.perk * .15 + n.open * .05, 9, dt); r.o.scale.y = r.s; }
     const talkSmile = n.smile * (1 - n.open * .4); this.mouth.set(clamp(n.open + sleep * (.12 + .05 * br), 0, 1), talkSmile * a + .12 * sleep, lerp(n.wide, .1, Math.min(1, n.open * .5)) * a + .02);
+    // hands: they rest on the ball, and lift off to circle it while he reads
+    const m = n.hands, B = this.ball; this.root.updateWorldMatrix(true, false); this.root.worldToLocal(B.copy(this.ballW));
     for (const h of this.arms) {
-      const m = n.hands, c = t * 1.9 + (h.side > 0 ? 0 : 2.1), W = h.w; W.copy(h.h0); W.y += lerp(-.058, .012, a) + m * (.05 + .034 * Math.sin(c)) + this.flinch * .06; W.x += h.side * (m * (-.012 + .026 * Math.cos(c)) + this.flinch * .03); W.z += m * .022 * Math.sin(c * 1.3) - (1 - a) * .02; h.pos.lerp(W, 1 - Math.exp(-7 * dt)); h.hand.position.copy(h.pos);
-      h.hand.rotation.set(lerp(.1, -.22 + .3 * Math.sin(c + .8), m) - this.flinch * .8, h.side * lerp(-.22, -.42, m), h.side * lerp(.05, .34 + .2 * Math.cos(c), m)); W.copy(h.pos); W.z -= .012; W.y += .004; h.sleeve.update(h.sh, W, h.side); }
+      const { d, f, X, Y, Z } = h, c = t * 1.9 + (h.side > 0 ? 0 : 2.1), tap = Math.max(0, Math.sin(t * .83 + h.side * 2)) ** 24 * a * (1 - m), el = lerp(REST.el - sleep * .1, .62 + .3 * Math.sin(c), m), az = lerp(REST.az, .12 + .42 * Math.cos(c), m), tilt = lerp(REST.tilt, .2 + .12 * Math.sin(c * 1.3), m);
+      const off = m * (.03 + .014 * Math.sin(c * .7 + 1)) + tap * .006 + this.flinch * .075; h.off = ease(h.off, off, off > h.off ? 16 : 7, dt);
+      d.set(h.side * Math.cos(el) * Math.cos(az), Math.sin(el), -Math.cos(el) * Math.sin(az)); f.set(-h.side * .3, -.25, 1); f.addScaledVector(d, -f.dot(d)).normalize(); X.crossVectors(d, f); const ct = Math.cos(tilt), st = Math.sin(tilt); Y.copy(d).multiplyScalar(ct).addScaledVector(f, st); Z.copy(f).multiplyScalar(ct).addScaledVector(d, -st);
+      h.hand.quaternion.setFromRotationMatrix(h.M.makeBasis(X, Y, Z)); h.hand.position.copy(B).addScaledVector(d, h.reach(tilt) + h.off).addScaledVector(Z, -PALM); h.w.copy(h.hand.position).addScaledVector(Z, -.012).addScaledVector(Y, .004); h.sleeve.update(h.sh, h.w, Z, h.side); }
   }
 }

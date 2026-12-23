@@ -11,8 +11,8 @@ export const FORTUNES = [
   { clip: 'f08', text: "The line is long because it's good. Stay in the line.", k1: 'Order', v1: 'Two', k2: 'Wait', v2: '20 minutes' },
   { clip: 'f09', text: "You will put on more sunscreen. Too late, but you will.", k1: 'You missed', v1: 'Your feet', k2: 'Lucky item', v2: 'Big hat' },
   { clip: 'f10', text: "A dog you have never met is about to make your whole day.", k1: 'Lucky word', v1: 'Biscuit', k2: 'Bring', v2: 'A free hand' },
-  { clip: 'f11', text: "Your phone would like to stay in the bag. Let it.", k1: 'Lucky number', v1: '0 bars', k2: 'Look at', v2: 'The water' },
-  { clip: 'f12', text: "You will lose one flip-flop and gain a much better story.", k1: 'Lucky foot', v1: 'Left', k2: 'Lost at', v2: 'High tide' },
+  { clip: 'f11', text: "You'll check your work email on the beach, and sand will get in your phone.", k1: 'Lucky number', v1: '0 bars', k2: 'Look at', v2: 'The water' },
+  { clip: 'f12', text: "You'll lose a flip-flop today and spend an hour blaming the dog.", k1: 'Lucky foot', v1: 'Left', k2: 'Lost at', v2: 'High tide' },
 ];
 export const LAST = { clip: 'f13', text: "That's three fortunes. The beach is right behind you. Go.", k1: 'Next', v1: 'The beach', k2: 'Sol is', v2: 'On break' };
 
