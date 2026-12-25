@@ -83,7 +83,7 @@ footer h2 { font-size:clamp(2.2rem,4.6vw,4.4rem); max-width:14ch; } footer > div
   .strip { grid-template-columns:repeat(6,58vw); overflow-x:auto; scroll-snap-type:x proximity; scroll-padding-left:var(--pad); padding-left:var(--pad); gap:10px; padding-bottom:12px; }
   .strip li { scroll-snap-align:start; } .strip span, .strip li:first-child span { padding-left:0; }
   .live .cap { gap:16px; }
-  .games { grid-template-columns:minmax(0,1fr); } .games .game .cap { grid-template-columns:1fr; gap:12px; }
+  .games { grid-template-columns:minmax(0,1fr); } .games .game:nth-of-type(n) .cap { grid-template-columns:1fr; gap:12px; }
   .game video { margin-inline:calc(var(--pad)*-1); width:calc(100% + var(--pad)*2); }
   .kits .cap,.k1,.k2,.k3 { grid-column:1/-1; grid-row:auto; }
   .toons { grid-template-columns:1fr 1fr; } .toons .cap,.toons .wide { grid-column:1/-1; grid-row:auto; } .toons .tall { grid-row:auto; }
